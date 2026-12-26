@@ -275,29 +275,60 @@
     }
 
     // Browser DOM integration
-    function mountBrowserBar() {
+    function mountBrowserBar(options) {
         if (typeof document === 'undefined') return null;
         const track = document.getElementById('ai-chat-quick-replies');
         if (!track) return null;
+        if (track._ocopSuggestionsInstance) {
+            track._ocopSuggestionsInstance.updateScrollArrows();
+            return track._ocopSuggestionsInstance;
+        }
+
+        const opts = options || {};
+        function readHostPending() {
+            if (typeof opts.isPending === 'function') return Boolean(opts.isPending());
+            if (typeof window === 'undefined') return false;
+            if (typeof window.getAIRequestPending === 'function') return Boolean(window.getAIRequestPending());
+            if (window.OcopChatPendingState && typeof window.OcopChatPendingState.isPending === 'function') {
+                return Boolean(window.OcopChatPendingState.isPending());
+            }
+            return Boolean(window.isAIRequestPending);
+        }
 
         const controller = createController({
-            isPending: function () {
-                return Boolean(typeof window !== 'undefined' && window.isAIRequestPending);
-            }
+            isPending: readHostPending
         });
 
+        const bar = track.closest('.chat-suggestions-bar');
         const leftBtn = document.getElementById('chat-suggest-scroll-left');
         const rightBtn = document.getElementById('chat-suggest-scroll-right');
+        let suppressNextClick = false;
 
         function updateScrollArrows() {
-            if (!leftBtn || !rightBtn) return;
             const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
-            const hasOverflow = maxScroll > 6;
-            leftBtn.hidden = !hasOverflow || track.scrollLeft <= 4;
-            rightBtn.hidden = !hasOverflow || track.scrollLeft >= maxScroll - 4;
+            const hasOverflow = maxScroll > 4;
+            const canScrollLeft = hasOverflow && track.scrollLeft > 4;
+            const canScrollRight = hasOverflow && track.scrollLeft < maxScroll - 4;
+            if (leftBtn) leftBtn.hidden = !canScrollLeft;
+            if (rightBtn) rightBtn.hidden = !canScrollRight;
+            if (bar) {
+                bar.classList.toggle('has-more-left', canScrollLeft);
+                bar.classList.toggle('has-more-right', canScrollRight);
+            }
+        }
+
+        function syncChipDisabledState(isBusy) {
+            const disabled = Boolean(isBusy || controller.state.busy || readHostPending());
+            track.querySelectorAll('.chat-prompt').forEach(function (btn) {
+                btn.disabled = disabled;
+            });
         }
 
         function handleChipClick(item) {
+            if (suppressNextClick) {
+                suppressNextClick = false;
+                return;
+            }
             if (!controller.canTrigger(item.id)) return;
             controller.markTriggered(item.id);
 
@@ -324,8 +355,9 @@
         }
 
         function render() {
+            const prevScrollLeft = track.scrollLeft;
             const suggestions = controller.getSuggestions();
-            const isBusy = Boolean(controller.state.busy || (typeof window !== 'undefined' && window.isAIRequestPending));
+            const isBusy = Boolean(controller.state.busy || readHostPending());
 
             // Keep Admin/CSKH quick button first, followed by contextual + base horizontal chips
             const fragment = document.createDocumentFragment();
@@ -336,6 +368,10 @@
             adminBtn.setAttribute('data-suggest-id', 'admin-cskh');
             adminBtn.textContent = '👨‍💻 Gặp Admin / CSKH';
             adminBtn.addEventListener('click', function () {
+                if (suppressNextClick) {
+                    suppressNextClick = false;
+                    return;
+                }
                 if (typeof window.escalateToAdmin === 'function') window.escalateToAdmin();
             });
             fragment.appendChild(adminBtn);
@@ -357,6 +393,9 @@
             });
 
             track.replaceChildren(fragment);
+            if (prevScrollLeft > 0) {
+                track.scrollLeft = Math.min(prevScrollLeft, Math.max(0, track.scrollWidth - track.clientWidth));
+            }
             requestAnimationFrame(updateScrollArrows);
         }
 
@@ -374,7 +413,7 @@
             });
         }
 
-        // Mouse wheel horizontal scroll + keyboard arrow support
+        // Mouse wheel horizontal scroll + desktop drag scroll + keyboard arrow support
         if (!track.dataset.scrollBound) {
             track.dataset.scrollBound = '1';
             track.addEventListener('scroll', updateScrollArrows, { passive: true });
@@ -384,6 +423,40 @@
                     track.scrollLeft += e.deltaY;
                 }
             }, { passive: false });
+
+            // Desktop mouse drag-to-scroll (touch devices use native smooth touch scroll)
+            let isPointerDown = false;
+            let dragStartX = 0;
+            let dragStartScrollLeft = 0;
+            let didDrag = false;
+            track.addEventListener('mousedown', function (e) {
+                if (e.button !== 0 || track.scrollWidth <= track.clientWidth) return;
+                isPointerDown = true;
+                didDrag = false;
+                dragStartX = e.clientX;
+                dragStartScrollLeft = track.scrollLeft;
+            });
+            window.addEventListener('mousemove', function (e) {
+                if (!isPointerDown) return;
+                const deltaX = e.clientX - dragStartX;
+                if (!didDrag && Math.abs(deltaX) > 6) {
+                    didDrag = true;
+                    track.classList.add('is-dragging');
+                }
+                if (didDrag) {
+                    track.scrollLeft = dragStartScrollLeft - deltaX;
+                }
+            });
+            window.addEventListener('mouseup', function () {
+                if (!isPointerDown) return;
+                isPointerDown = false;
+                if (didDrag) {
+                    suppressNextClick = true;
+                    setTimeout(function () { suppressNextClick = false; }, 0);
+                }
+                track.classList.remove('is-dragging');
+            });
+
             track.addEventListener('keydown', function (e) {
                 const chips = Array.from(track.querySelectorAll('button:not(:disabled)'));
                 const idx = chips.indexOf(document.activeElement);
@@ -400,6 +473,23 @@
             });
         }
 
+        if (typeof ResizeObserver !== 'undefined') {
+            const ro = new ResizeObserver(function () {
+                updateScrollArrows();
+            });
+            ro.observe(track);
+        }
+
+        const chatWin = document.getElementById('ai-chat-window');
+        if (chatWin && typeof MutationObserver !== 'undefined') {
+            const winMo = new MutationObserver(function () {
+                if (!chatWin.classList.contains('hidden') && chatWin.style.display !== 'none') {
+                    requestAnimationFrame(updateScrollArrows);
+                }
+            });
+            winMo.observe(chatWin, { attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+        }
+
         window.addEventListener('resize', updateScrollArrows, { passive: true });
 
         // Observe send button aria-busy to keep chips synced with loading state
@@ -408,9 +498,7 @@
             const mo = new MutationObserver(function () {
                 const busy = sendBtn.disabled || sendBtn.getAttribute('aria-busy') === 'true';
                 controller.setBusy(busy);
-                track.querySelectorAll('.chat-prompt').forEach(function (btn) {
-                    btn.disabled = busy;
-                });
+                syncChipDisabledState(busy);
             });
             mo.observe(sendBtn, { attributes: true, attributeFilter: ['disabled', 'aria-busy'] });
         }
@@ -439,15 +527,21 @@
 
         render();
 
-        return {
+        const instance = {
             render: render,
             setContext: function (partial) {
                 controller.setContext(partial);
                 render();
             },
+            setPending: function (isPending) {
+                controller.setBusy(Boolean(isPending));
+                syncChipDisabledState(Boolean(isPending));
+            },
             updateScrollArrows: updateScrollArrows,
             getSuggestions: controller.getSuggestions
         };
+        track._ocopSuggestionsInstance = instance;
+        return instance;
     }
 
     if (typeof document !== 'undefined') {

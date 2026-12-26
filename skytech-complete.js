@@ -4224,31 +4224,29 @@ Bạn đang tìm món quà sức khỏe, sang trọng và đậm đà bản sắ
         // Giữ nguyên thiết kế thẻ sản phẩm chuẩn gốc 100%: Nút Chi tiết 100% và hàng 3 nút: Mua ngay, Giỏ hàng, Yêu thích
     }
 
-    // 10. ĐỔI AVATAR AI CHATBOT SANG ROBOT AI TRẮNG - XANH DƯƠNG & CẬP NHẬT CÂU CHÀO
+    // 10. ĐỒNG BỘ AVATAR TRỢ LÝ AI OCOP THỐNG NHẤT & CẬP NHẬT CÂU CHÀO
     function upgradeChatbotAvatar() {
+        const avatarSrc = (typeof window !== 'undefined' && window.OCOP_AI_AVATAR_SRC) || 'assets/ocop-ai-avatar.svg';
+
         const chatBtn = document.getElementById('ai-chat-toggle-btn');
         if (chatBtn) {
+            chatBtn.querySelectorAll('.ai-robot-icon').forEach(el => el.remove());
             const existingImg = chatBtn.querySelector('img');
-            if (existingImg) existingImg.style.display = 'none';
-
-            let robotIcon = chatBtn.querySelector('.ai-robot-icon');
-            if (!robotIcon) {
-                robotIcon = document.createElement('div');
-                robotIcon.className = 'ai-robot-icon w-full h-full flex items-center justify-center text-white text-xl animate-pulse';
-                robotIcon.innerHTML = '<i class="fa-solid fa-robot text-2xl text-white"></i>';
-                chatBtn.appendChild(robotIcon);
+            if (existingImg) {
+                existingImg.src = avatarSrc;
+                existingImg.alt = 'Mở trò chuyện với trợ lý AI OCOP';
+                existingImg.style.removeProperty('display');
             }
         }
 
-        // Đổi avatar bên trong khung chat
-        const innerAvatars = document.querySelectorAll('#ai-chat-window img[src*="chat-avatar"]');
+        // Đồng bộ avatar bên trong khung chat (header + tin nhắn AI), không ẩn ảnh gốc
+        const innerAvatars = document.querySelectorAll('#ai-chat-window img.ocop-chat-avatar, #ai-chat-window img[src*="chat-avatar"], #ai-chat-window img[src*="ocop-ai-avatar"]');
         innerAvatars.forEach(img => {
-            img.style.display = 'none';
-            if (!img.nextElementSibling || !img.nextElementSibling.classList.contains('chat-robot-avatar')) {
-                const icon = document.createElement('div');
-                icon.className = 'chat-robot-avatar w-7 h-7 rounded-full bg-[#14452F] text-amber-300 flex items-center justify-center text-xs shadow shrink-0';
-                icon.innerHTML = '<i class="fa-solid fa-robot"></i>';
-                img.parentNode.insertBefore(icon, img.nextSibling);
+            img.src = avatarSrc;
+            if (!img.alt) img.alt = 'Trợ lý AI OCOP';
+            img.style.removeProperty('display');
+            if (img.nextElementSibling && img.nextElementSibling.classList.contains('chat-robot-avatar')) {
+                img.nextElementSibling.remove();
             }
         });
 

@@ -108,7 +108,7 @@
  <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css?v=a78371028241">
  <!-- Project Stylesheets -->
  <link rel="stylesheet" href="style.css?v=8aec987c157e">
-    <link rel="stylesheet" href="skytech-complete.css?v=8d628eb3211b">
+    <link rel="stylesheet" href="skytech-complete.css?v=e09d17b0f18b">
  <!-- <link rel="stylesheet" href="styledangcap.css"> -->
  <!-- <link rel="stylesheet" href="SuaLoiKoClick.css"> -->
     <style id="marketplace-compat-rules">
@@ -123,9 +123,7 @@
         #product-sort-select option { background-color: #0d1b15; color: #fef7e0; }
         .ai-toast-box { display: flex; align-items: center; gap: 8px; }
         .ai-toast-icon-pulse { animation: pulse 2s infinite; }
-        .quick-replies-carousel { scrollbar-width: none; -ms-overflow-style: none; }
-        .quick-replies-carousel::-webkit-scrollbar { display: none; }
-        .quick-reply-pill { background: rgba(255, 255, 255, 0.05); transition: all 0.2s ease; }
+        .quick-reply-pill { transition: all 0.2s ease; }
         .quick-reply-pill:hover { border-color: rgba(212, 175, 55, 0.6); }
         .lang-switcher-pill { border-radius: 20px; }
         .lang-btn { cursor: pointer; }
@@ -1146,8 +1144,8 @@
  <div id="ai-chat-window" class="hidden w-[calc(100vw-1.5rem)] sm:w-[365px] h-[480px] bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-emerald-100 flex flex-col overflow-hidden mb-3 animate-pop-in relative">
  <div id="ai-chat-header" class="chatbox-drag-handle bg-gradient-to-r from-ocopGreen via-ocopGreenLight to-ocopGreenDark text-white p-3.5 sm:p-4 flex items-center justify-between border-b border-ocopGold/40 shadow-md select-none">
  <div class="flex items-center space-x-3 pointer-events-none">
- <div class="relative w-9 h-9 sm:w-10 sm:h-10 flex-shrink-0">
- <img src="chat-avatar.jpg" alt="Trợ lý AI OCOP" class="w-full h-full rounded-2xl object-cover ring-2 ring-ocopGold shadow" loading="lazy" decoding="async">
+ <div class="relative w-[38px] h-[38px] flex-shrink-0">
+ <img src="assets/ocop-ai-avatar.svg" onerror="this.onerror=null;this.src='assets/ocop-logo.svg';" alt="Trợ lý AI OCOP" class="ocop-chat-avatar ocop-chat-avatar--header" loading="lazy" decoding="async">
  <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 rounded-full border-2 border-white animate-pulse"></span>
  </div>
  <div>
@@ -1166,8 +1164,8 @@
  </div>
  <div id="ai-chat-messages" class="min-h-0 flex-1 p-3.5 sm:p-4 overflow-y-auto space-y-3 bg-ocopWarmBg text-xs" role="log" aria-live="polite" aria-relevant="additions">
  <div class="flex items-start space-x-2">
- <img src="chat-avatar.jpg" alt="Trợ lý AI OCOP" class="w-7 h-7 rounded-full object-cover flex-shrink-0 mt-0.5 shadow" loading="lazy" decoding="async">
- <div class="bg-white p-3.5 rounded-2xl border border-emerald-100 text-gray-800 shadow-sm leading-relaxed max-w-[88%]">
+ <img src="assets/ocop-ai-avatar.svg" onerror="this.onerror=null;this.src='assets/ocop-logo.svg';" alt="Trợ lý AI OCOP" class="ocop-chat-avatar ocop-chat-avatar--message" loading="lazy" decoding="async">
+ <div class="bg-white p-3.5 rounded-2xl border border-emerald-100 text-gray-800 shadow-sm leading-relaxed max-w-[85%] min-w-0">
  <p class="font-bold text-ocopGreen" id="chat-greeting">Xin chào! Em tư vấn đặc sản OCOP Đồng Nai dựa trên danh mục và danh bạ nội bộ của cửa hàng.</p>
  <p class="mt-1.5" id="chat-guidance">Hãy hỏi về sản phẩm, giá tham khảo hoặc điểm bán Đồng Nai. Nếu dữ liệu chưa có, em sẽ nói rõ thay vì tự suy đoán.</p>
  <p class="mt-1.5 text-[10px] text-gray-500" id="chat-disclaimer">Chatbot không tra cứu web; giá và địa chỉ cần được cửa hàng xác nhận trước khi mua hoặc ghé thăm.</p>
@@ -1178,11 +1176,13 @@
   <button type="button" id="chat-suggest-scroll-left" class="chat-suggest-arrow is-left" aria-label="Cuộn đề xuất sang trái" hidden>
    <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
   </button>
-  <div id="ai-chat-quick-replies" class="quick-replies-carousel" role="toolbar" aria-label="Gợi ý câu hỏi cho trợ lý OCOP">
-   <button type="button" onclick="escalateToAdmin()" class="quick-reply-pill chat-suggest-chip chat-suggest-chip--admin">👨‍💻 Gặp Admin / CSKH</button>
-   <button type="button" onclick="sendQuickPrompt('Tìm sản phẩm OCOP nổi bật trong danh mục hiện có')" class="chat-prompt quick-reply-pill chat-suggest-chip">🔎 Tìm sản phẩm OCOP</button>
-   <button type="button" onclick="sendQuickPrompt('Gợi ý đặc sản OCOP tiêu biểu theo tỉnh/thành trong danh mục')" class="chat-prompt quick-reply-pill chat-suggest-chip">📍 Đặc sản theo tỉnh/thành</button>
-   <button type="button" onclick="sendQuickPrompt('Cho tôi xem các sản phẩm OCOP 3 sao, 4 sao và 5 sao trong danh mục')" class="chat-prompt quick-reply-pill chat-suggest-chip">⭐ OCOP 3, 4, 5 sao</button>
+  <div class="chat-suggestions-track-wrap">
+   <div id="ai-chat-quick-replies" class="quick-replies-carousel" role="toolbar" aria-label="Gợi ý câu hỏi cho trợ lý OCOP">
+    <button type="button" onclick="escalateToAdmin()" class="quick-reply-pill chat-suggest-chip chat-suggest-chip--admin">👨‍💻 Gặp Admin / CSKH</button>
+    <button type="button" onclick="sendQuickPrompt('Tìm sản phẩm OCOP nổi bật trong danh mục hiện có')" class="chat-prompt quick-reply-pill chat-suggest-chip">🔎 Tìm sản phẩm OCOP</button>
+    <button type="button" onclick="sendQuickPrompt('Gợi ý đặc sản OCOP tiêu biểu theo tỉnh/thành trong danh mục')" class="chat-prompt quick-reply-pill chat-suggest-chip">📍 Đặc sản theo tỉnh/thành</button>
+    <button type="button" onclick="sendQuickPrompt('Cho tôi xem các sản phẩm OCOP 3 sao, 4 sao và 5 sao trong danh mục')" class="chat-prompt quick-reply-pill chat-suggest-chip">⭐ OCOP 3, 4, 5 sao</button>
+   </div>
   </div>
   <button type="button" id="chat-suggest-scroll-right" class="chat-suggest-arrow is-right" aria-label="Cuộn đề xuất sang phải" hidden>
    <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
@@ -1208,8 +1208,8 @@
  <!-- Handle co giãn kích thước trực quan góc dưới bên phải -->
  <div id="ai-chat-resize-handle" class="chatbox-resize-handle" title="Kéo để thay đổi kích thước"></div>
  </div>
- <button id="ai-chat-toggle-btn" type="button" onclick="toggleAIChat()" aria-label="Mở trò chuyện với trợ lý AI OCOP" class="relative z-10 group bg-gradient-to-tr from-ocopGreen via-ocopGreenLight to-amber-600 text-ocopGold w-12 h-12 sm:w-14 sm:h-14 rounded-full shadow-2xl flex items-center justify-center border-2 border-ocopGold hover:scale-110 active:scale-95 transition-all duration-300 cursor-pointer pointer-events-auto">
- <img src="chat-avatar.jpg" alt="Mở trò chuyện với trợ lý AI OCOP" class="w-full h-full rounded-full object-cover p-0.5 pointer-events-none" loading="lazy" decoding="async">
+ <button id="ai-chat-toggle-btn" type="button" onclick="toggleAIChat()" aria-label="Mở trò chuyện với trợ lý AI OCOP" class="relative z-10 group bg-gradient-to-tr from-ocopGreen via-ocopGreenLight to-amber-600 text-ocopGold w-14 h-14 rounded-full shadow-2xl flex items-center justify-center border-2 border-ocopGold hover:scale-110 active:scale-95 transition-all duration-300 cursor-pointer pointer-events-auto">
+ <img src="assets/ocop-ai-avatar.svg" onerror="this.onerror=null;this.src='assets/ocop-logo.svg';" alt="Mở trò chuyện với trợ lý AI OCOP" class="ocop-chat-avatar ocop-chat-avatar--fab" loading="lazy" decoding="async">
  <span class="absolute -top-1 -right-1 bg-red-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-full border border-white uppercase shadow animate-pulse pointer-events-none">AI</span>
  <span class="absolute right-full mr-3 bg-ocopGreenDark/95 text-amber-200 text-[11px] font-semibold px-2.5 py-1 rounded-xl whitespace-nowrap shadow-xl border border-ocopGold/30 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">Hỏi OCOP AI tư vấn ✨</span>
  </button>
@@ -2839,6 +2839,13 @@
         let aiConversationHistory = [];
         let aiChatGeneration = 0;
         let isAIRequestPending = false;
+        window.OCOP_AI_AVATAR_SRC = 'assets/ocop-ai-avatar.svg';
+        window.getAIRequestPending = () => isAIRequestPending;
+        window.OcopChatPendingState = { isPending: () => isAIRequestPending };
+        function setAIRequestPending(pending) {
+            isAIRequestPending = Boolean(pending);
+            try { window.OcopChatSuggestionsUI?.setPending?.(isAIRequestPending); } catch (_) {}
+        }
         let pendingAIImages = [];
         let lastAIRecommendedProductIds = [];
         let lastAIRecommendationCriteria = null;
@@ -2894,7 +2901,7 @@
             const loadingId = 'gemini-loading-' + Date.now();
             messagesEl.insertAdjacentHTML('beforeend', `
                 <div id="${loadingId}" class="flex items-start space-x-2">
-                    <img src="chat-avatar.jpg" class="w-7 h-7 rounded-full object-cover flex-shrink-0 mt-0.5 shadow" loading="lazy" decoding="async">
+                    <img src="assets/ocop-ai-avatar.svg" onerror="this.onerror=null;this.src='assets/ocop-logo.svg';" alt="Trợ lý AI OCOP" class="ocop-chat-avatar ocop-chat-avatar--message" loading="lazy" decoding="async">
                     <div class="bg-white p-3 rounded-2xl border border-amber-200 text-gray-500 text-xs shadow-sm flex items-center space-x-1.5">
                         <i class="fa-solid fa-spinner fa-spin text-ocopGreen"></i>
                         <span>AI đang kiểm tra danh mục sản phẩm và thông tin hỗ trợ...</span>
@@ -2909,8 +2916,8 @@
             // Hiển thị câu trả lời siêu thông minh trên hộp thoại chat
             const replyHTML = `
                 <div class="flex items-start space-x-2" data-chat-reply-language="${window.currentLanguage || 'vi'}">
-                    <img src="chat-avatar.jpg" class="w-7 h-7 rounded-full object-cover flex-shrink-0 mt-0.5 shadow" loading="lazy" decoding="async">
-                    <div class="bg-white p-3.5 rounded-2xl border border-emerald-100 text-gray-800 shadow-sm leading-relaxed max-w-[90%] space-y-2 break-words">
+                    <img src="assets/ocop-ai-avatar.svg" onerror="this.onerror=null;this.src='assets/ocop-logo.svg';" alt="Trợ lý AI OCOP" class="ocop-chat-avatar ocop-chat-avatar--message" loading="lazy" decoding="async">
+                    <div class="bg-white p-3.5 rounded-2xl border border-emerald-100 text-gray-800 shadow-sm leading-relaxed max-w-[85%] min-w-0 space-y-2 break-words">
                         <div class="flex items-center justify-between text-[10px] text-gray-400 border-b border-gray-100 pb-1 mb-1">
                             <span class="font-bold text-ocopGreen flex items-center gap-1"><i class="fa-solid fa-sparkles text-amber-500"></i> Gemini AI × Wiki System</span>
                         </div>
@@ -5712,6 +5719,7 @@
             if (inp) setTimeout(() => inp.focus(), 120);
             const msgBox = document.getElementById('ai-chat-messages');
             if (msgBox) msgBox.scrollTop = msgBox.scrollHeight;
+            requestAnimationFrame(() => window.OcopChatSuggestionsUI?.updateScrollArrows?.());
         }
         window.openAIChat = openAIChat;
         function toggleAIChat(forceState) {
@@ -5779,8 +5787,8 @@
                 };
                 messagesEl.innerHTML = `
                     <div class="flex items-start space-x-2">
-                        <img src="chat-avatar.jpg" alt="Trợ lý AI OCOP" class="w-7 h-7 rounded-full object-cover flex-shrink-0 mt-0.5 shadow" loading="lazy" decoding="async">
-                        <div class="bg-white p-3.5 rounded-2xl border border-amber-200 text-gray-800 shadow-sm leading-relaxed max-w-[85%] space-y-1">
+                        <img src="assets/ocop-ai-avatar.svg" onerror="this.onerror=null;this.src='assets/ocop-logo.svg';" alt="Trợ lý AI OCOP" class="ocop-chat-avatar ocop-chat-avatar--message" loading="lazy" decoding="async">
+                        <div class="bg-white p-3.5 rounded-2xl border border-amber-200 text-gray-800 shadow-sm leading-relaxed max-w-[85%] min-w-0 space-y-1">
                             <p class="font-extrabold text-ocopGreen" id="chat-greeting">${greetingMap[currentLanguage] || greetingMap.vi}</p>
                             <p class="text-gray-500 text-[11px]" id="chat-guidance">${guideMap[currentLanguage] || guideMap.vi}</p>
                         </div>
@@ -6028,10 +6036,12 @@
             userBubble.textContent = normalizedPrompt || 'Tôi nhận hàng bị lỗi';
             userMessage.appendChild(userBubble);
             const assistantWrap = document.createElement('div');
-            assistantWrap.className = 'flex items-end gap-2.5';
-            const avatar = document.createElement('div');
-            avatar.className = 'flex h-7 w-7 items-center justify-center rounded-full bg-[#F3EAD5] text-[10px] font-bold text-[#0F382C] shadow-sm';
-            avatar.textContent = 'AI';
+            assistantWrap.className = 'flex items-start space-x-2';
+            const avatar = document.createElement('img');
+            avatar.src = window.OCOP_AI_AVATAR_SRC || 'assets/ocop-ai-avatar.svg';
+            avatar.alt = 'Trợ lý AI OCOP';
+            avatar.className = 'ocop-chat-avatar ocop-chat-avatar--message';
+            avatar.onerror = function () { this.onerror = null; this.src = 'assets/ocop-logo.svg'; };
             const assistantBubble = document.createElement('div');
             assistantBubble.className = 'max-w-[85%] rounded-[18px_18px_18px_6px] border border-[#E8D5A8] bg-white px-3.5 py-3 text-sm leading-relaxed text-[#1F1F1F] shadow-sm';
             const assistantText = document.createElement('p');
@@ -7716,7 +7726,7 @@
                 ? window.OCOPClientImageMatch?.match(messageImages.map(image => image.file), products, requestLanguage).catch(() => null)
                 : Promise.resolve(null);
             window.chatDictation?.stop(true);
-            isAIRequestPending = true;
+            setAIRequestPending(true);
             const sendButton = document.getElementById('chat-send-button');
             sendButton.disabled = true;
             sendButton.setAttribute('aria-busy', 'true');
@@ -7776,7 +7786,7 @@
             const loadingId = 'ai-loading-' + ++aiMessageSequence;
             messagesEl.insertAdjacentHTML('beforeend', `
                 <div id="${loadingId}" class="flex items-start space-x-2">
-                    <img src="chat-avatar.jpg" alt="" class="w-7 h-7 rounded-full object-cover flex-shrink-0 mt-0.5 shadow" loading="lazy" decoding="async">
+                    <img src="assets/ocop-ai-avatar.svg" onerror="this.onerror=null;this.src='assets/ocop-logo.svg';" alt="Trợ lý AI OCOP" class="ocop-chat-avatar ocop-chat-avatar--message" loading="lazy" decoding="async">
                     <div class="bg-white p-3 rounded-2xl border border-amber-200 text-gray-500 text-xs shadow-sm flex items-center space-x-1.5">
                         <i class="fa-solid fa-spinner fa-spin text-ocopGreen"></i>
                         <span>${loadingText}</span>
@@ -7850,12 +7860,12 @@
                 const reply = document.createElement('div');
                 reply.className = 'flex items-start space-x-2';
                 reply.innerHTML = `
-                    <img src="chat-avatar.jpg" alt="" class="w-7 h-7 rounded-full object-cover flex-shrink-0 mt-0.5 shadow" loading="lazy" decoding="async">
-                    <div class="bg-white p-3.5 rounded-2xl border border-emerald-100 text-gray-800 shadow-sm leading-relaxed max-w-[90%] space-y-2 break-words">
-                        <div class="flex items-center justify-between text-[10px] text-gray-400 border-b border-gray-100 pb-1 mb-1">
-                            <span class="font-bold text-ocopGreen flex items-center gap-1"><i class="fa-solid fa-sparkles text-amber-500"></i> AI Copilot</span>
-                            <div class="flex items-center gap-1">
-                                <button type="button" class="btn-chat-speak px-2 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold flex items-center gap-1 cursor-pointer transition" title="Nghe giọng đọc AI Neural (3 Miền)">
+                    <img src="assets/ocop-ai-avatar.svg" onerror="this.onerror=null;this.src='assets/ocop-logo.svg';" alt="Trợ lý AI OCOP" class="ocop-chat-avatar ocop-chat-avatar--message" loading="lazy" decoding="async">
+                    <div class="bg-white p-3.5 rounded-2xl border border-emerald-100 text-gray-800 shadow-sm leading-relaxed max-w-[85%] min-w-0 space-y-2 break-words">
+                        <div class="flex flex-wrap items-center justify-between gap-1.5 text-[10px] text-gray-400 border-b border-gray-100 pb-1 mb-1">
+                            <span class="font-bold text-ocopGreen flex items-center gap-1"><i class="fa-solid fa-sparkles text-amber-500"></i> Trợ lý AI OCOP</span>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" class="btn-chat-speak px-2 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold flex items-center gap-1 cursor-pointer transition whitespace-nowrap" title="Nghe giọng đọc AI Neural (3 Miền)">
                                     <i class="fa-solid fa-volume-high text-[10px]"></i> <span>Nghe AI</span>
                                 </button>
                             </div>
@@ -8035,10 +8045,10 @@
                 const reply = document.createElement('div');
                 reply.className = 'flex items-start space-x-2';
                 reply.innerHTML = `
-                    <img src="chat-avatar.jpg" alt="" class="w-7 h-7 rounded-full object-cover flex-shrink-0 mt-0.5 shadow" loading="lazy" decoding="async">
-                    <div class="bg-white p-3.5 rounded-2xl border border-emerald-100 text-gray-800 shadow-sm leading-relaxed max-w-[90%] space-y-2 break-words">
-                        <div class="flex items-center justify-between text-[10px] text-gray-400 border-b border-gray-100 pb-1 mb-1">
-                            <span class="font-bold text-ocopGreen flex items-center gap-1"><i class="fa-solid fa-sparkles text-amber-500"></i> AI Copilot</span>
+                    <img src="assets/ocop-ai-avatar.svg" onerror="this.onerror=null;this.src='assets/ocop-logo.svg';" alt="Trợ lý AI OCOP" class="ocop-chat-avatar ocop-chat-avatar--message" loading="lazy" decoding="async">
+                    <div class="bg-white p-3.5 rounded-2xl border border-emerald-100 text-gray-800 shadow-sm leading-relaxed max-w-[85%] min-w-0 space-y-2 break-words">
+                        <div class="flex flex-wrap items-center justify-between gap-1.5 text-[10px] text-gray-400 border-b border-gray-100 pb-1 mb-1">
+                            <span class="font-bold text-ocopGreen flex items-center gap-1"><i class="fa-solid fa-sparkles text-amber-500"></i> Trợ lý AI OCOP</span>
                         </div>
                         <p class="whitespace-pre-wrap"></p>
                     </div>
@@ -8053,7 +8063,7 @@
                 saveAIChatHistory();
                 messagesEl.scrollTop = messagesEl.scrollHeight;
             } finally {
-                isAIRequestPending = false;
+                setAIRequestPending(false);
                 sendButton.disabled = false;
                 sendButton.removeAttribute('aria-busy');
                 if(sameCustomer())saveAIChatHistory();
@@ -8199,8 +8209,8 @@
             const wrapper = document.createElement('div');
             wrapper.className = 'flex items-start space-x-2';
             wrapper.innerHTML = `
-                <img src="chat-avatar.jpg" alt="" class="w-7 h-7 rounded-full object-cover flex-shrink-0 mt-0.5 shadow" loading="lazy" decoding="async">
-                <div class="bg-white p-3.5 rounded-2xl border border-emerald-100 text-gray-800 shadow-sm leading-relaxed max-w-[90%] break-words"></div>
+                <img src="assets/ocop-ai-avatar.svg" onerror="this.onerror=null;this.src='assets/ocop-logo.svg';" alt="Trợ lý AI OCOP" class="ocop-chat-avatar ocop-chat-avatar--message" loading="lazy" decoding="async">
+                <div class="bg-white p-3.5 rounded-2xl border border-emerald-100 text-gray-800 shadow-sm leading-relaxed max-w-[85%] min-w-0 break-words"></div>
             `;
             wrapper.lastElementChild.textContent = message;
             messagesEl.append(wrapper);
@@ -14211,14 +14221,14 @@ function updateCustomerHeaderUI() {
 <link rel="stylesheet" href="admin-management.css?v=17d81dd95d9d">
 <script src="voucher-pool.js?v=6082bfd08879"></script>
 <script src="checkout-payment.js?v=5eb2ae0cd06e"></script>
-<script src="skytech-complete.js?v=920bacadca37"></script>
+<script src="skytech-complete.js?v=a11979f5be24"></script>
 <script src="cart-ui.js?v=5cd216c94e9c"></script>
 <script src="password-recovery.js?v=92dfd0e3dc3a"></script>
 <script src="account-center.js?v=15b862ef8f27"></script>
 <script src="storefront-ui.js?v=f51fc3c9f280"></script>
 <script src="ui-branding.js?v=66dc84bfc24e"></script>
-<script src="storefront-navigation.js?v=74add3c8649a"></script>
-<script src="chatbot-suggestions.js?v=02217cbf1d43"></script>
+<script src="storefront-navigation.js?v=324e38fb9314"></script>
+<script src="chatbot-suggestions.js?v=e437789ec15a"></script>
 <script src="storefront-router.js?v=a1b02371d840"></script>
 <script src="tourism-discovery.js?v=cab8443ceb12"></script>
 

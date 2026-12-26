@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Trợ lý AI OCOP Việt Nam">
+  <defs>
+    <linearGradient id="ocopBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#14452F"/>
+      <stop offset="55%" stop-color="#1E6042"/>
+      <stop offset="100%" stop-color="#0F3524"/>
+    </linearGradient>
+    <linearGradient id="ocopGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="50%" stop-color="#E5A91C"/>
+      <stop offset="100%" stop-color="#B87E0F"/>
+    </linearGradient>
+    <linearGradient id="ocopFace" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFDF7"/>
+      <stop offset="100%" stop-color="#F2ECE0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer badge circle -->
+  <circle cx="64" cy="64" r="62" fill="url(#ocopBg)"/>
+  <circle cx="64" cy="64" r="58.5" fill="none" stroke="url(#ocopGold)" stroke-width="3.5"/>
+
+  <!-- Subtle leaf motif behind mascot -->
+  <path d="M64 16 C75 18 82 26 81 36 C71 36 65 30 64 16 Z" fill="#2E8B57" opacity="0.9"/>
+  <path d="M64 16 C53 18 46 26 47 36 C57 36 63 30 64 16 Z" fill="url(#ocopGold)" opacity="0.92"/>
+  <path d="M64 14 L64 34" stroke="#14452F" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Friendly OCOP AI mascot head -->
+  <rect x="28" y="36" width="72" height="58" rx="26" fill="url(#ocopFace)" stroke="url(#ocopGold)" stroke-width="3"/>
+
+  <!-- Side headset ear accents -->
+  <rect x="20" y="54" width="9" height="22" rx="4.5" fill="url(#ocopGold)"/>
+  <rect x="99" y="54" width="9" height="22" rx="4.5" fill="url(#ocopGold)"/>
+
+  <!-- Inner visor screen -->
+  <rect x="37" y="46" width="54" height="36" rx="16" fill="#103524"/>
+
+  <!-- Friendly eyes -->
+  <circle cx="52" cy="61" r="5.2" fill="#FDE68A"/>
+  <circle cx="53.6" cy="59.4" r="1.8" fill="#FFFFFF"/>
+  <circle cx="76" cy="61" r="5.2" fill="#FDE68A"/>
+  <circle cx="77.6" cy="59.4" r="1.8" fill="#FFFFFF"/>
+
+  <!-- Warm friendly smile -->
+  <path d="M55 72 Q64 79 73 72" fill="none" stroke="#FDE68A" stroke-width="3.2" stroke-linecap="round"/>
+
+  <!-- Subtle blush dots -->
+  <circle cx="44" cy="68" r="2.2" fill="#E5A91C" opacity="0.45"/>
+  <circle cx="84" cy="68" r="2.2" fill="#E5A91C" opacity="0.45"/>
+
+  <!-- Shoulders & OCOP golden star emblem -->
+  <path d="M36 112 C38 97 50 93 64 93 C78 93 90 97 92 112" fill="#1F5E41" stroke="url(#ocopGold)" stroke-width="2.5" stroke-linecap="round"/>
+  <polygon points="64,97 66.2,102.2 71.8,102.6 67.5,106.2 68.8,111.6 64,108.7 59.2,111.6 60.5,106.2 56.2,102.6 61.8,102.2" fill="url(#ocopGold)"/>
+</svg>

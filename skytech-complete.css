@@ -124,6 +124,8 @@ body > .storefront-header {
     height: 36px;
     border-radius: 10px;
     flex-shrink: 0;
+    object-fit: contain;
+    display: block;
 }
 
 .ocop-brand-text {
@@ -151,6 +153,8 @@ body > .storefront-header {
     display: flex;
     align-items: center;
     gap: 0.2rem;
+    flex-wrap: nowrap;
+    min-width: 0;
 }
 
 .ocop-nav-link {
@@ -508,7 +512,15 @@ body > .storefront-header {
     padding: 0.25rem 0.85rem 0;
 }
 
-@media (max-width: 1179px) {
+body.mobile-nav-open {
+    overflow: hidden;
+}
+
+@media (max-width: 1279px) {
+    .ocop-header-inner {
+        padding: 0.58rem 0.9rem;
+        gap: 0.5rem;
+    }
     .ocop-brand-subtitle {
         display: none;
     }
@@ -516,37 +528,86 @@ body > .storefront-header {
     #header-cart-label {
         display: none;
     }
+    .ocop-nav-links {
+        gap: 0.12rem;
+    }
+    .ocop-nav-link {
+        padding: 0.4rem 0.52rem;
+        font-size: 0.77rem;
+        gap: 0.28rem;
+    }
 }
 
 @media (max-width: 1023px) {
+    .ocop-header-inner {
+        padding: 0.6rem 1rem;
+    }
     .ocop-nav-links {
         display: none;
     }
     .ocop-mobile-menu-btn {
         display: inline-flex;
+        flex-shrink: 0;
     }
 }
 
 @media (max-width: 639px) {
     .ocop-header-inner {
-        padding: 0.55rem 0.75rem;
-        gap: 0.4rem;
+        padding: 0.5rem 0.65rem;
+        gap: 0.35rem;
+    }
+    .ocop-brand-mark {
+        width: 32px;
+        height: 32px;
     }
     .ocop-brand-title {
-        font-size: 0.92rem;
+        font-size: 0.88rem;
     }
     .header-right-actions {
-        gap: 0.3rem;
+        gap: 0.26rem;
     }
     .header-cart-button,
     .header-ai-button,
     #btn-customer-account,
     .lang-dropdown-btn {
-        padding: 0 0.55rem !important;
+        padding: 0 0.5rem !important;
+        height: 36px;
+    }
+    .ocop-mobile-menu-btn {
+        width: 36px;
         height: 36px;
     }
     #customer-account-btn-text {
         display: none;
+    }
+}
+
+@media (max-width: 380px) {
+    .ocop-header-inner {
+        padding: 0.45rem 0.5rem;
+        gap: 0.25rem;
+    }
+    .ocop-brand-link {
+        gap: 0.4rem;
+    }
+    .ocop-brand-mark {
+        width: 30px;
+        height: 30px;
+    }
+    .ocop-brand-title {
+        font-size: 0.82rem;
+    }
+    .header-cart-button,
+    .header-ai-button,
+    #btn-customer-account,
+    .lang-dropdown-btn {
+        padding: 0 0.42rem !important;
+        height: 34px;
+        font-size: 0.72rem;
+    }
+    .ocop-mobile-menu-btn {
+        width: 34px;
+        height: 34px;
     }
 }
 
@@ -1681,6 +1742,13 @@ body > .storefront-header {
     color: #991B1B;
 }
 
+.ocop-state-box[hidden],
+#catalog-loading-state[hidden],
+#catalog-error-state[hidden],
+.catalog-skeleton-grid[hidden] {
+    display: none !important;
+}
+
 .catalog-skeleton-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1855,13 +1923,49 @@ body > .storefront-header {
 
 #ai-chat-messages .chat-msg-time {
     display: block;
-    margin-top: 0.25rem;
+    margin-top: 0.3rem;
     font-size: 0.625rem;
-    opacity: 0.72;
+    opacity: 0.75;
     font-weight: 600;
+    line-height: 1.2;
+}
+
+/* Unified OCOP AI Avatar Sizing & Framing */
+.ocop-chat-avatar {
+    display: block;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: var(--ocop-green);
+}
+
+.ocop-chat-avatar--header {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    border: 2px solid var(--ocop-gold-bright);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+.ocop-chat-avatar--message {
+    width: 34px;
+    height: 34px;
+    border-radius: 9999px;
+    border: 1.5px solid rgba(201, 147, 26, 0.65);
+    margin-top: 2px;
+    box-shadow: 0 2px 6px rgba(20, 69, 47, 0.15);
+}
+
+.ocop-chat-avatar--fab {
+    width: 100%;
+    height: 100%;
+    border-radius: 9999px;
+    pointer-events: none;
 }
 
 #ai-chat-toggle-btn {
+    width: 56px !important;
+    height: 56px !important;
+    padding: 2px !important;
     background: var(--ocop-green) !important;
     border: 2px solid var(--ocop-gold-bright) !important;
     box-shadow: var(--ocop-shadow-lg) !important;
@@ -1879,42 +1983,93 @@ body > .storefront-header {
     align-items: center;
     background: var(--ocop-surface-warm);
     border-top: 1px solid var(--ocop-border);
-    padding: 0.35rem 0.45rem;
-    gap: 0.25rem;
+    padding: 0.4rem 0.45rem 0.35rem;
+    gap: 0.3rem;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.chat-suggestions-track-wrap {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.chat-suggestions-track-wrap::before,
+.chat-suggestions-track-wrap::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 8px;
+    width: 28px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+    z-index: 2;
+}
+
+.chat-suggestions-track-wrap::before {
+    left: 0;
+    background: linear-gradient(90deg, var(--ocop-surface-warm) 15%, rgba(252, 249, 244, 0) 100%);
+}
+
+.chat-suggestions-track-wrap::after {
+    right: 0;
+    background: linear-gradient(270deg, var(--ocop-surface-warm) 15%, rgba(252, 249, 244, 0) 100%);
+}
+
+.chat-suggestions-bar.has-more-left .chat-suggestions-track-wrap::before {
+    opacity: 1;
+}
+
+.chat-suggestions-bar.has-more-right .chat-suggestions-track-wrap::after {
+    opacity: 1;
 }
 
 .quick-replies-carousel {
     display: flex;
     flex-wrap: nowrap;
     align-items: center;
-    gap: 0.4rem;
-    flex: 1 1 auto;
+    gap: 0.42rem;
+    width: 100%;
     min-width: 0;
     overflow-x: auto;
     overflow-y: hidden;
     overscroll-behavior-x: contain;
+    touch-action: pan-x;
     -webkit-overflow-scrolling: touch;
     scroll-behavior: smooth;
-    padding: 0.2rem 0.15rem 0.32rem;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(20, 69, 47, 0.35) transparent;
+    padding: 0.18rem 0.2rem 0.45rem;
+    cursor: grab;
+    scrollbar-width: thin !important;
+    scrollbar-color: rgba(20, 69, 47, 0.48) #EAE2D3 !important;
+}
+
+.quick-replies-carousel.is-dragging {
+    cursor: grabbing;
+    scroll-behavior: auto;
+    user-select: none;
 }
 
 .quick-replies-carousel::-webkit-scrollbar {
-    height: 4px;
+    display: block !important;
+    height: 6px !important;
 }
 
 .quick-replies-carousel::-webkit-scrollbar-track {
-    background: transparent;
+    background: #EAE2D3;
+    border-radius: 999px;
 }
 
 .quick-replies-carousel::-webkit-scrollbar-thumb {
-    background: rgba(20, 69, 47, 0.28);
+    background: rgba(20, 69, 47, 0.45);
     border-radius: 999px;
 }
 
 .quick-replies-carousel::-webkit-scrollbar-thumb:hover {
-    background: rgba(20, 69, 47, 0.5);
+    background: rgba(20, 69, 47, 0.72);
 }
 
 .chat-suggest-arrow {
@@ -2047,6 +2202,10 @@ body > .storefront-header {
         width: calc(100vw - 1.3rem) !important;
         height: min(540px, calc(var(--chat-viewport-height, 100dvh) - 76px)) !important;
         border-radius: 20px !important;
+    }
+    #ai-chat-toggle-btn {
+        width: 52px !important;
+        height: 52px !important;
     }
     .chat-suggest-arrow {
         display: none !important;

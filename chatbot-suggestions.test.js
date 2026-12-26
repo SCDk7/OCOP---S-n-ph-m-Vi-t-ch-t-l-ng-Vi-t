@@ -59,3 +59,20 @@ test('createController blocks rapid duplicate clicks and respects busy/pending s
     ctrl.setBusy(true);
     assert.equal(ctrl.canTrigger('by-stars', 2000), false, 'Blocked while busy');
 });
+
+test('both storefront pages synchronize unified AI avatar, pending-state bridge, skeleton hidden rule, and horizontal suggestion scrollbar', () => {
+    const fs = require('node:fs');
+    const css = fs.readFileSync('skytech-complete.css', 'utf8');
+    assert.ok(css.includes('.catalog-skeleton-grid[hidden]'), 'Skeleton grid must explicitly hide when [hidden] is set');
+    assert.ok(css.includes('.chat-suggestions-bar.has-more-right'), 'Horizontal suggestions bar must style right-edge fade indicator');
+    assert.ok(css.includes('.ocop-chat-avatar--header') && css.includes('.ocop-chat-avatar--message'), 'Unified OCOP AI avatar classes must be styled');
+
+    for (const page of ['index.html', 'index_2.html']) {
+        const html = fs.readFileSync(page, 'utf8');
+        assert.ok(!html.includes('chat-avatar.jpg'), `${page} must not reference legacy chat-avatar.jpg`);
+        assert.ok(html.includes('assets/ocop-ai-avatar.svg'), `${page} must use unified assets/ocop-ai-avatar.svg`);
+        assert.ok(html.includes('window.getAIRequestPending'), `${page} must expose safe pending-state getter`);
+        assert.ok(html.includes('chat-suggestions-track-wrap'), `${page} must wrap suggestion track for edge fade`);
+        assert.ok(!html.includes('.quick-replies-carousel { scrollbar-width: none'), `${page} must not hide suggestion bar scrollbar`);
+    }
+});
