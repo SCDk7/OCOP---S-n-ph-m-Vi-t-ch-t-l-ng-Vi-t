@@ -108,7 +108,7 @@
  <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css?v=a78371028241">
  <!-- Project Stylesheets -->
  <link rel="stylesheet" href="style.css?v=8aec987c157e">
-    <link rel="stylesheet" href="skytech-complete.css?v=e09d17b0f18b">
+    <link rel="stylesheet" href="skytech-complete.css?v=c8fae35121f1">
  <!-- <link rel="stylesheet" href="styledangcap.css"> -->
  <!-- <link rel="stylesheet" href="SuaLoiKoClick.css"> -->
     <style id="marketplace-compat-rules">
@@ -275,46 +275,6 @@
     </span>
    </a>
 
-   <nav class="ocop-nav-links header-primary-nav" aria-label="Điều hướng chính">
-    <a href="#" data-nav-key="home" class="ocop-nav-link is-active" aria-current="page">
-     <i class="fa-solid fa-house" aria-hidden="true"></i>
-     <span id="nav-link-home">Trang chủ</span>
-    </a>
-    <button type="button" data-nav-key="products" onclick="scrollToProducts(); window.setActiveNavItem?.('products');" class="ocop-nav-link">
-     <i class="fa-solid fa-basket-shopping" aria-hidden="true"></i>
-     <span id="header-nav-products-label">Sản phẩm</span>
-    </button>
-    <button type="button" data-nav-key="map" onclick="scrollToExploreMap(); window.setActiveNavItem?.('map');" class="ocop-nav-link">
-     <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
-     <span id="header-nav-stores-label">Bản đồ OCOP</span>
-    </button>
-    <button type="button" data-nav-key="stores" onclick="openAllStoresModal(); window.setActiveNavItem?.('stores');" class="ocop-nav-link">
-     <i class="fa-solid fa-store" aria-hidden="true"></i>
-     <span id="nav-link-directory">Điểm bán</span>
-    </button>
-    <a href="about/" class="ocop-nav-link">
-     <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-     <span id="nav-link-about">Giới thiệu</span>
-    </a>
-    <div class="ocop-nav-dropdown">
-     <button type="button" id="nav-support-btn" class="ocop-nav-link" aria-haspopup="true" aria-expanded="false" aria-controls="nav-support-menu">
-      <i class="fa-solid fa-headset" aria-hidden="true"></i>
-      <span id="nav-link-support">Hỗ trợ</span>
-      <i class="fa-solid fa-chevron-down text-[10px]" aria-hidden="true"></i>
-     </button>
-     <div id="nav-support-menu" class="ocop-nav-dropdown-menu hidden" role="menu" hidden>
-      <a href="contact/" role="menuitem" class="ocop-nav-dropdown-item">
-       <i class="fa-solid fa-headset" aria-hidden="true"></i>
-       <span id="nav-link-contact">Liên hệ hỗ trợ</span>
-      </a>
-      <a href="privacy/" role="menuitem" class="ocop-nav-dropdown-item">
-       <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
-       <span id="nav-link-privacy">Chính sách bảo mật</span>
-      </a>
-     </div>
-    </div>
-   </nav>
-
    <div class="header-right-actions">
     <button type="button" id="header-ai-toggle" onclick="toggleAIChat(true)" class="header-ai-button" aria-label="Tư vấn AI" title="Tư vấn sản phẩm &amp; quà tặng">
      <i class="fa-solid fa-comments" aria-hidden="true"></i>
@@ -347,8 +307,12 @@
      <span id="customer-account-btn-text">Đăng nhập</span>
     </button>
 
-    <button type="button" id="mobile-menu-toggle-btn" class="ocop-mobile-menu-btn" aria-label="Mở menu điều hướng" aria-expanded="false" aria-controls="mobile-storefront-nav">
-     <i class="fa-solid fa-bars" aria-hidden="true"></i>
+    <button type="button" id="mobile-menu-toggle-btn" class="ocop-mobile-menu-btn" aria-label="Mở menu điều hướng" aria-expanded="false" aria-controls="mobile-storefront-nav" title="Menu điều hướng">
+     <span class="ocop-hamburger-lines" aria-hidden="true">
+      <span class="ocop-hamburger-line"></span>
+      <span class="ocop-hamburger-line"></span>
+      <span class="ocop-hamburger-line"></span>
+     </span>
     </button>
 
     <!-- Hidden compatibility markers -->
@@ -366,45 +330,47 @@
   </div>
  </header>
 
- <!-- Single Unified Mobile Navigation Drawer (#mobile-storefront-nav) -->
+ <!-- Single Unified Hamburger Navigation Menu (#mobile-storefront-nav) -->
  <div id="mobile-nav-backdrop" class="ocop-mobile-nav-backdrop" hidden></div>
- <nav id="mobile-storefront-nav" aria-label="Điều hướng cửa hàng" hidden>
+ <nav id="mobile-storefront-nav" aria-label="Điều hướng chính" hidden>
   <div class="ocop-mobile-drawer-head">
-   <span class="font-extrabold text-sm text-emerald-950 flex items-center gap-2">
-    <img class="ocop-brand-mark" src="assets/ocop-logo.svg" width="28" height="28" alt="" aria-hidden="true">
-    <span>OCOP SALES</span>
+   <span class="font-extrabold text-xs tracking-wider uppercase text-emerald-950 flex items-center gap-2">
+    <img class="ocop-brand-mark" src="assets/ocop-logo.svg" width="26" height="26" alt="" aria-hidden="true">
+    <span>Danh mục điều hướng</span>
    </span>
    <button type="button" id="mobile-menu-close-btn" class="ocop-mobile-drawer-close" aria-label="Đóng menu">
     <i class="fa-solid fa-xmark" aria-hidden="true"></i>
    </button>
   </div>
-  <a href="#" data-nav-key="home" onclick="event.preventDefault(); window.scrollTo({top:0,behavior:'smooth'}); window.setActiveNavItem?.('home');" class="ocop-nav-link is-active">
-   <i class="fa-solid fa-house" aria-hidden="true"></i><span>Trang chủ</span>
+  <a href="#" data-nav-key="home" onclick="event.preventDefault(); window.scrollTo({top:0,behavior:'smooth'}); window.setActiveNavItem?.('home');" class="ocop-nav-link is-active" aria-current="page">
+   <i class="fa-solid fa-house" aria-hidden="true"></i>
+   <span id="nav-link-home">Trang chủ</span>
   </a>
   <button type="button" data-nav-key="products" onclick="scrollToProducts(); window.setActiveNavItem?.('products');" class="ocop-nav-link">
-   <i class="fa-solid fa-basket-shopping" aria-hidden="true"></i><span>Sản phẩm</span>
+   <i class="fa-solid fa-basket-shopping" aria-hidden="true"></i>
+   <span id="header-nav-products-label">Sản phẩm</span>
   </button>
   <button type="button" data-nav-key="map" onclick="scrollToExploreMap(); window.setActiveNavItem?.('map');" class="ocop-nav-link">
-   <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i><span>Bản đồ OCOP</span>
+   <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
+   <span id="header-nav-stores-label">Bản đồ OCOP</span>
   </button>
   <button type="button" data-nav-key="stores" onclick="openAllStoresModal(); window.setActiveNavItem?.('stores');" class="ocop-nav-link">
-   <i class="fa-solid fa-store" aria-hidden="true"></i><span>Điểm bán</span>
+   <i class="fa-solid fa-store" aria-hidden="true"></i>
+   <span id="nav-link-directory">Điểm bán</span>
   </button>
-  <a href="about/" class="ocop-nav-link">
-   <i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>Giới thiệu</span>
+  <a href="about/" data-nav-key="about" class="ocop-nav-link">
+   <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+   <span id="nav-link-about">Giới thiệu</span>
+  </a>
+  <a href="contact/" data-nav-key="support" class="ocop-nav-link">
+   <i class="fa-solid fa-headset" aria-hidden="true"></i>
+   <span id="nav-link-support">Hỗ trợ</span>
   </a>
   <div class="ocop-mobile-drawer-divider"></div>
-  <span class="ocop-mobile-drawer-sublabel">Hỗ trợ</span>
-  <a href="contact/" class="ocop-nav-link">
-   <i class="fa-solid fa-headset" aria-hidden="true"></i><span>Liên hệ hỗ trợ</span>
+  <a href="privacy/" class="ocop-mobile-drawer-sublink">
+   <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+   <span id="nav-link-privacy">Chính sách bảo mật</span>
   </a>
-  <a href="privacy/" class="ocop-nav-link">
-   <i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>Chính sách bảo mật</span>
-  </a>
-  <div class="ocop-mobile-drawer-divider"></div>
-  <button type="button" onclick="toggleAIChat(true)" class="ocop-btn-primary w-full text-xs">
-   <i class="fa-solid fa-comments" aria-hidden="true"></i><span>Tư vấn AI</span>
-  </button>
  </nav>
 
  <main class="ocop-main-shell">
@@ -14227,7 +14193,7 @@ function updateCustomerHeaderUI() {
 <script src="account-center.js?v=15b862ef8f27"></script>
 <script src="storefront-ui.js?v=f51fc3c9f280"></script>
 <script src="ui-branding.js?v=66dc84bfc24e"></script>
-<script src="storefront-navigation.js?v=324e38fb9314"></script>
+<script src="storefront-navigation.js?v=8e0b44ee4b5c"></script>
 <script src="chatbot-suggestions.js?v=e437789ec15a"></script>
 <script src="storefront-router.js?v=a1b02371d840"></script>
 <script src="tourism-discovery.js?v=cab8443ceb12"></script>

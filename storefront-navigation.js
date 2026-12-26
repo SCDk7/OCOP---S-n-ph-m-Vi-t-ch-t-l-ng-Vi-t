@@ -30,12 +30,13 @@
         const shouldOpen = Boolean(open);
         drawer.hidden = !shouldOpen;
         drawer.classList.toggle('is-open', shouldOpen);
+        toggleBtn.classList.toggle('is-open', shouldOpen);
         if (backdrop) backdrop.hidden = !shouldOpen;
         toggleBtn.setAttribute('aria-expanded', String(shouldOpen));
-        const icon = toggleBtn.querySelector('i');
-        if (icon) icon.className = shouldOpen ? 'fa-solid fa-xmark' : 'fa-solid fa-bars';
+        toggleBtn.setAttribute('aria-label', shouldOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng');
         document.body.classList.toggle('mobile-nav-open', shouldOpen);
         if (shouldOpen) {
+            updateNavHeight();
             window.closeAllLanguageDropdowns?.();
             setSupportOpen(false);
             const firstItem = drawer.querySelector('a, button');
@@ -116,14 +117,8 @@
         }
     });
 
-    // Close mobile drawer when resizing up to desktop
-    const desktopMq = window.matchMedia('(min-width: 1024px)');
-    const handleDesktopChange = () => {
-        if (desktopMq.matches && drawer && !drawer.hidden) setDrawerOpen(false, false);
-        updateNavHeight();
-    };
-    if (desktopMq.addEventListener) desktopMq.addEventListener('change', handleDesktopChange);
-    else if (desktopMq.addListener) desktopMq.addListener(handleDesktopChange);
+    // Keep dropdown aligned below header on resize
+    window.addEventListener('resize', updateNavHeight, { passive: true });
 
     // Active section highlight
     function setActiveNav(key) {
