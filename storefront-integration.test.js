@@ -32,7 +32,7 @@ for (const page of ['index.html', 'index_2.html']) {
         assert.ok(html.includes('data/dong-nai-ocop-certified.js?v='));
         assert.ok(html.includes('onclick="setCategoryFilter(\'3star\', this)"'));
         assert.ok(html.includes('id="certified-ocop-results"'));
-        assert.ok(html.includes('filterRecords(query)'));
+        assert.ok(html.includes('list.innerHTML = registry.renderPublicList('));
         assert.ok(!html.includes('id="dong-nai-ocop-certified"'));
         assert.ok(html.includes('09pl-kemtheo-125qd-ubnd.pdf'));
         assert.ok(html.includes('Phụ lục không cung cấp tọa độ'));

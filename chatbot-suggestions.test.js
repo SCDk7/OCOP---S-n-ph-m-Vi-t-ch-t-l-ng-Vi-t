@@ -1,0 +1,61 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {
+    BASE_SUGGESTIONS,
+    buildContextualSuggestions,
+    createController
+} = require('./chatbot-suggestions');
+
+test('BASE_SUGGESTIONS covers all 10 required customer suggestion categories', () => {
+    const ids = BASE_SUGGESTIONS.map(item => item.id);
+    for (const required of [
+        'find-product',
+        'by-province',
+        'by-stars',
+        'gift-ideas',
+        'by-budget',
+        'find-store',
+        'verify-ocop',
+        'order-shipping',
+        'track-order',
+        'complaint-return'
+    ]) {
+        assert.ok(ids.includes(required), `Missing required suggestion: ${required}`);
+    }
+    // Order tracking must only fill the input (never auto-send personal/order data)
+    const track = BASE_SUGGESTIONS.find(item => item.id === 'track-order');
+    assert.equal(track.mode, 'fill');
+});
+
+test('buildContextualSuggestions prioritizes real product and province context without duplicates', () => {
+    const list = buildContextualSuggestions({
+        viewingProduct: { id: 101, name: 'Trà khổ qua rừng Hiệp Vân', region: 'Đồng Nai' },
+        selectedProvince: 'Đồng Nai',
+        hasPlacedOrder: true,
+        lastTopic: 'gift-ideas'
+    });
+    const ids = list.map(i => i.id);
+    assert.equal(new Set(ids).size, ids.length, 'Suggestion IDs must be unique');
+    assert.equal(ids[0], 'ctx-product-info');
+    assert.equal(ids[1], 'ctx-product-verify');
+    assert.ok(ids.includes('ctx-province-products'));
+    assert.ok(ids.includes('gift-300k'));
+});
+
+test('createController blocks rapid duplicate clicks and respects busy/pending state', () => {
+    let pending = false;
+    const ctrl = createController({ isPending: () => pending, cooldownMs: 800 });
+
+    assert.equal(ctrl.canTrigger('gift-ideas', 1000), true);
+    ctrl.markTriggered('gift-ideas', 1000);
+    assert.equal(ctrl.canTrigger('gift-ideas', 1200), false, 'Rapid double-click must be blocked');
+    assert.equal(ctrl.canTrigger('gift-ideas', 1900), true, 'Allowed after cooldown');
+
+    pending = true;
+    assert.equal(ctrl.canTrigger('by-stars', 2000), false, 'Blocked while AI request is pending');
+    pending = false;
+    ctrl.setBusy(true);
+    assert.equal(ctrl.canTrigger('by-stars', 2000), false, 'Blocked while busy');
+});
