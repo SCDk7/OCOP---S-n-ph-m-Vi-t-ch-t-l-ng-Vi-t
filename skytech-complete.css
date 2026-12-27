@@ -102,9 +102,10 @@ body > .storefront-header {
 }
 
 .ocop-header-inner {
-    max-width: 1360px;
+    max-width: 1280px;
     margin: 0 auto;
-    padding: 0.65rem 1.25rem;
+    height: 68px;
+    padding: 0 1.25rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -114,15 +115,15 @@ body > .storefront-header {
 .ocop-brand-link {
     display: inline-flex;
     align-items: center;
-    gap: 0.6rem;
+    gap: 0.5rem;
     text-decoration: none;
     flex-shrink: 0;
 }
 
 .ocop-brand-mark {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
     flex-shrink: 0;
     object-fit: contain;
     display: block;
@@ -135,24 +136,26 @@ body > .storefront-header {
 }
 
 .ocop-brand-title {
-    font-size: 1rem;
+    font-size: 0.96rem;
     font-weight: 800;
     letter-spacing: -0.02em;
     color: var(--ocop-green);
+    white-space: nowrap;
 }
 
 .ocop-brand-subtitle {
-    font-size: 0.65rem;
+    font-size: 0.62rem;
     font-weight: 600;
     color: var(--ocop-earth);
-    letter-spacing: 0.04em;
+    letter-spacing: 0.03em;
     text-transform: uppercase;
+    white-space: nowrap;
 }
 
 .ocop-nav-links {
     display: flex;
     align-items: center;
-    gap: 0.2rem;
+    gap: 0.18rem;
     flex-wrap: nowrap;
     min-width: 0;
 }
@@ -160,8 +163,8 @@ body > .storefront-header {
 .ocop-nav-link {
     display: inline-flex;
     align-items: center;
-    gap: 0.38rem;
-    padding: 0.45rem 0.72rem;
+    gap: 0.35rem;
+    padding: 0.42rem 0.68rem;
     border-radius: 999px;
     font-size: 0.82rem;
     font-weight: 700;
@@ -419,9 +422,9 @@ body > .storefront-header {
     border-color: var(--ocop-green) !important;
 }
 
-/* Unified 3-Bar Hamburger Menu Button & Dropdown Panel (#mobile-storefront-nav) */
+/* Unified 3-Bar Hamburger Menu Button (Hidden on Desktop >= 1200px, Shown on Tablet/Mobile < 1200px) */
 .ocop-mobile-menu-btn {
-    display: inline-flex;
+    display: none;
     align-items: center;
     justify-content: center;
     width: 38px;
@@ -610,90 +613,130 @@ body > .storefront-header {
     color: var(--ocop-green);
 }
 
+.ocop-mobile-drawer-utils {
+    display: none;
+}
+
+.ocop-mobile-drawer-langs {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.6rem;
+}
+
+.ocop-drawer-lang-btn {
+    padding: 0.3rem 0.55rem;
+    border-radius: 8px;
+    border: 1px solid var(--ocop-border);
+    background: var(--ocop-surface-warm);
+    color: var(--ocop-green);
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.ocop-drawer-lang-btn:hover {
+    background: var(--ocop-green);
+    color: #FFFFFF;
+}
+
+.ocop-nav-dropdown-menu .ocop-nav-link {
+    width: 100%;
+    justify-content: flex-start;
+    border-radius: 10px;
+    padding: 0.5rem 0.7rem;
+}
+
+/* Desktop compact (1200px - 1359px): keep 1-row nav + utilities cleanly */
 @media (max-width: 1359px) {
     .ocop-brand-subtitle {
         display: none;
     }
     .ocop-nav-link {
-        padding: 0.42rem 0.58rem;
-        font-size: 0.79rem;
+        padding: 0.4rem 0.56rem;
+        font-size: 0.8rem;
     }
 }
 
-@media (max-width: 1279px) {
-    .ocop-nav-links {
-        display: none;
+/* Tablet (768px - 1199px): show priority nav (Sản phẩm, Bản đồ, Điểm bán) + hamburger for secondary items */
+@media (max-width: 1199px) {
+    .ocop-header-inner {
+        height: 64px;
+        padding: 0 0.9rem;
+        gap: 0.45rem;
     }
-}
-
-@media (max-width: 900px) {
+    .ocop-nav-item-home,
+    .ocop-nav-item-more {
+        display: none !important;
+    }
+    .ocop-mobile-menu-btn {
+        display: inline-flex;
+    }
     .header-ai-label,
     #header-cart-label {
         display: none;
     }
+    .ocop-nav-link {
+        padding: 0.38rem 0.52rem;
+        font-size: 0.78rem;
+    }
 }
 
-@media (max-width: 639px) {
-    .ocop-header-inner {
-        padding: 0.5rem 0.65rem;
-        gap: 0.35rem;
-    }
-    .ocop-brand-mark {
-        width: 32px;
-        height: 32px;
-    }
-    .ocop-brand-title {
-        font-size: 0.88rem;
-    }
-    .header-right-actions {
-        gap: 0.26rem;
-    }
-    .header-cart-button,
-    .header-ai-button,
-    #btn-customer-account,
-    .lang-dropdown-btn {
-        padding: 0 0.5rem !important;
-        height: 36px;
-    }
-    .ocop-mobile-menu-btn {
-        width: 36px;
-        height: 36px;
-    }
+@media (max-width: 920px) {
     #customer-account-btn-text {
         display: none;
     }
-    #mobile-storefront-nav {
-        right: 0.65rem;
-        width: calc(100vw - 1.3rem);
+    .ocop-nav-link i {
+        display: none;
     }
 }
 
-@media (max-width: 380px) {
+/* Mobile (< 768px): compact logo + cart + hamburger only; full right-side drawer */
+@media (max-width: 767px) {
     .ocop-header-inner {
-        padding: 0.45rem 0.5rem;
-        gap: 0.25rem;
-    }
-    .ocop-brand-link {
+        height: 56px;
+        padding: 0 0.75rem;
         gap: 0.4rem;
+    }
+    .ocop-nav-links,
+    #header-ai-toggle,
+    #header-lang-dropdown-container,
+    #btn-customer-account {
+        display: none !important;
     }
     .ocop-brand-mark {
         width: 30px;
         height: 30px;
     }
     .ocop-brand-title {
-        font-size: 0.82rem;
+        font-size: 0.9rem;
     }
-    .header-cart-button,
-    .header-ai-button,
-    #btn-customer-account,
-    .lang-dropdown-btn {
-        padding: 0 0.42rem !important;
-        height: 34px;
-        font-size: 0.72rem;
+    .header-right-actions {
+        gap: 0.4rem;
+    }
+    .header-cart-button {
+        padding: 0 0.65rem !important;
+        height: 36px;
     }
     .ocop-mobile-menu-btn {
-        width: 34px;
-        height: 34px;
+        display: inline-flex;
+        width: 36px;
+        height: 36px;
+    }
+    .ocop-mobile-drawer-utils {
+        display: block;
+    }
+    #mobile-storefront-nav {
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: min(320px, 86vw);
+        max-height: 100dvh;
+        border-radius: 0;
+        border-top: none;
+        border-right: none;
+        border-bottom: none;
+        padding: 0.85rem 0.75rem;
     }
 }
 
@@ -3012,13 +3055,6 @@ img {
 @media (max-width: 430px) {
     #quickview-content .grid.grid-cols-1.sm\:grid-cols-3 {
         grid-template-columns: 1fr !important;
-    }
-    .ocop-header-inner {
-        padding-inline: 0.65rem !important;
-        gap: 0.4rem !important;
-    }
-    .header-right-actions {
-        gap: 0.35rem !important;
     }
 }
 

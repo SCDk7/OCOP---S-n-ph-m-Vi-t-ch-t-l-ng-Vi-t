@@ -108,7 +108,7 @@
  <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css?v=a78371028241">
  <!-- Project Stylesheets -->
  <link rel="stylesheet" href="style.css?v=8aec987c157e">
-    <link rel="stylesheet" href="skytech-complete.css?v=c27b5ac92ff3">
+    <link rel="stylesheet" href="skytech-complete.css?v=a53f9cf3c905">
  <!-- <link rel="stylesheet" href="styledangcap.css"> -->
  <!-- <link rel="stylesheet" href="SuaLoiKoClick.css"> -->
     <style id="marketplace-compat-rules">
@@ -276,7 +276,7 @@
    </a>
 
    <nav class="ocop-nav-links header-primary-nav" aria-label="Điều hướng nhanh toàn quốc">
-    <a href="#" data-nav-key="home" class="ocop-nav-link is-active" aria-current="page">
+    <a href="#" data-nav-key="home" class="ocop-nav-link ocop-nav-item-home is-active" aria-current="page">
      <i class="fa-solid fa-house" aria-hidden="true"></i>
      <span id="nav-link-home">Trang chủ</span>
     </a>
@@ -292,14 +292,38 @@
      <i class="fa-solid fa-store" aria-hidden="true"></i>
      <span id="nav-link-directory">Điểm bán</span>
     </button>
-    <a href="about/" data-nav-key="about" class="ocop-nav-link">
-     <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-     <span id="nav-link-about">Giới thiệu</span>
-    </a>
-    <a href="contact/" data-nav-key="support" class="ocop-nav-link">
-     <i class="fa-solid fa-headset" aria-hidden="true"></i>
-     <span id="nav-link-support">Hỗ trợ</span>
-    </a>
+    <div class="ocop-nav-dropdown ocop-nav-item-more">
+     <button type="button" id="nav-support-btn" class="ocop-nav-link" aria-haspopup="true" aria-expanded="false" aria-controls="nav-support-menu">
+      <span id="nav-link-more">Thêm</span>
+      <i class="fa-solid fa-chevron-down text-[10px]" aria-hidden="true"></i>
+     </button>
+     <div id="nav-support-menu" class="ocop-nav-dropdown-menu hidden" role="menu" hidden>
+      <a href="about/" data-nav-key="about" class="ocop-nav-link" role="menuitem">
+       <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+       <span id="nav-link-about">Giới thiệu</span>
+      </a>
+      <a href="contact/" data-nav-key="support" class="ocop-nav-link" role="menuitem">
+       <i class="fa-solid fa-headset" aria-hidden="true"></i>
+       <span id="nav-link-support">Hỗ trợ</span>
+      </a>
+      <button type="button" data-nav-key="provinces" onclick="navigateToProvinceExplorer()" class="ocop-nav-link" role="menuitem">
+       <i class="fa-solid fa-earth-asia" aria-hidden="true"></i>
+       <span>Đặc sản theo tỉnh/thành</span>
+      </button>
+      <button type="button" data-nav-key="stars" onclick="navigateToStarFilter()" class="ocop-nav-link" role="menuitem">
+       <i class="fa-solid fa-star" aria-hidden="true"></i>
+       <span>OCOP theo hạng sao</span>
+      </button>
+      <button type="button" data-nav-key="verify" onclick="navigateToOcopVerification()" class="ocop-nav-link" role="menuitem">
+       <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+       <span>Kiểm chứng OCOP</span>
+      </button>
+      <a href="portal.html" data-nav-key="portal" class="ocop-nav-link" role="menuitem">
+       <i class="fa-solid fa-id-card-clip" aria-hidden="true"></i>
+       <span>Cổng Tài khoản · Người bán</span>
+      </a>
+     </div>
+    </div>
    </nav>
 
    <div class="header-right-actions">
@@ -414,6 +438,24 @@
    <i class="fa-solid fa-id-card-clip" aria-hidden="true"></i>
    <span>Cổng Khách hàng · Người bán · Quản trị</span>
   </a>
+  <div class="ocop-mobile-drawer-utils">
+   <div class="ocop-mobile-drawer-divider"></div>
+   <button type="button" onclick="openCustomerAuthModal()" class="ocop-nav-link">
+    <i class="fa-solid fa-user" aria-hidden="true"></i>
+    <span>Tài khoản / Đăng nhập</span>
+   </button>
+   <button type="button" onclick="toggleAIChat(true)" class="ocop-nav-link">
+    <i class="fa-solid fa-comments" aria-hidden="true"></i>
+    <span>Tư vấn AI OCOP</span>
+   </button>
+   <div class="ocop-mobile-drawer-langs" role="group" aria-label="Chọn ngôn ngữ">
+    <button type="button" onclick="changeLanguage('vi')" class="ocop-drawer-lang-btn">VI</button>
+    <button type="button" onclick="changeLanguage('en')" class="ocop-drawer-lang-btn">EN</button>
+    <button type="button" onclick="changeLanguage('zh')" class="ocop-drawer-lang-btn">ZH</button>
+    <button type="button" onclick="changeLanguage('ko')" class="ocop-drawer-lang-btn">KO</button>
+    <button type="button" onclick="changeLanguage('ja')" class="ocop-drawer-lang-btn">JA</button>
+   </div>
+  </div>
   <div class="ocop-mobile-drawer-divider"></div>
   <a href="privacy/" class="ocop-mobile-drawer-sublink">
    <i class="fa-solid fa-lock" aria-hidden="true"></i>
@@ -14279,7 +14321,7 @@ function updateCustomerHeaderUI() {
 <script src="account-center.js?v=15b862ef8f27"></script>
 <script src="storefront-ui.js?v=f51fc3c9f280"></script>
 <script src="ui-branding.js?v=66dc84bfc24e"></script>
-<script src="storefront-navigation.js?v=8e0b44ee4b5c"></script>
+<script src="storefront-navigation.js?v=27e750b50d20"></script>
 <script src="chatbot-suggestions.js?v=4cf30b63cdd7"></script>
 <script src="product-media-gallery.js?v=2dddc50926a8"></script>
 <script src="admin-media-manager.js?v=a1008bd4ec98"></script>
