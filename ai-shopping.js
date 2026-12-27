@@ -120,13 +120,14 @@
       .replace(/\btoi\b(?!\s+(?:den|ly son|co don|trang|ngam))/g, ' ')
       .replace(/\b(?:tra\s+(?:cuu|loi|gop|hang|lai|phi|don)|(?:kiem|dieu)\s+tra)\b/g, ' ');
     const categories = [['trà', /\b(tra|che|tea)\b/], ['cà phê', /ca phe|coffee/], ['mật ong', /mat ong|honey/], ['bánh', /banh|keo|snack/], ['yến', /yen sao|to yen/], ['gạo', /gao|rice/], ['sâm', /\b(sam|ginseng)\b/], ['tỏi', isGarlic ? /\b(toi|garlic)\b/ : /(?!)/], ['nước mắm', /nuoc mam|fish sauce/], ['hạt', /hat dieu|hat mac ca|mac ca|cashew|macadamia/]];
-    const isAllProvinces = /(tat ca|tat ca cac tinh|tat ca tinh|toan quoc|63 tinh|xuyen viet|bac trung nam|3 mien|ba mien|lien tinh|nhieu tinh|cac tinh thanh|gom tinh|gom cac tinh|gom het)/.test(q);
     const registry = getProvinceRegistry();
     const provinceMentions = registry?.findProvinceMentions(text);
     const exactRegions = provinceMentions?.status === 'MATCHED'
       ? provinceMentions.provinces.map(province => province.canonicalName)
       : [];
     const exactRegion = exactRegions[0] || null;
+    const isAllProvinces = /(tat ca|tat ca cac tinh|tat ca tinh|toan quoc|63 tinh|xuyen viet|bac trung nam|3 mien|ba mien|lien tinh|nhieu tinh|cac tinh thanh|gom tinh|gom cac tinh|gom het|nationwide|all of vietnam)/.test(q)
+      || (exactRegions.length === 0 && /\b(?:viet nam|tai viet nam|o viet nam|cua viet nam)\b/.test(q) && !/ban do|map/.test(q));
     const regionMentions = !isAllProvinces && exactRegions.length === 0 ? registry?.findRegionMentions(text) : null;
     return { ...budget(text), ...preferences(text), ...itemCount(text), rawText: text,
       isCombo: /combo|bo qua|gio qua|set qua|gift set|bundle/.test(q),
@@ -137,13 +138,14 @@
       isStoreLookup: /diem ban|showroom|chi duong|cua hang|ban do so|store location|directions/.test(q),
       isUsage: /cach pha|cach dung|bao quan/.test(q),
       isOcopKnowledge: /la gi|nguon goc|tieu chuan|cach |bao nhieu ngay|thoi tiet/.test(q),
+      isCompare: /so sanh|compare|khac gi|\bvs\b/.test(q),
       isAllProvinces,
       exactRegions,
       exactRegion,
       isVoucher, isOrderGuide,
       categoryOrKeyword: isOrderGuide ? null : (categories.find(([, pattern]) => pattern.test(productQuery))?.[0] || null),
       regionKeyword: regionMentions?.status === 'MATCHED' ? regionMentions.canonicalName : null,
-      minStars: /5\s*sao|5\s*star/.test(q) ? 5 : /4\s*sao|4\s*star/.test(q) ? 4 : null };
+      minStars: /5\s*sao|5\s*star/.test(q) ? 5 : /4\s*sao|4\s*star/.test(q) ? 4 : /3\s*sao|3\s*star/.test(q) ? 3 : null };
   }
   function resolve(messages, products, extract = analyze) {
     let saved = {};

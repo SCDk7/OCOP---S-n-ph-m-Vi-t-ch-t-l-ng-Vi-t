@@ -92,7 +92,90 @@
     const message=messages[language]||messages.vi;
     return {message,text_response:message,productIds:[],suggested_products:[],combos:[],dynamic_chips:[],catalogChecked:true,knowledgeSource:'current_catalog',responseMode:'general_compliance'};
   }
-  const api = {answer, answerGeneralCompliance, findProduct};
+  function getCertificationRegistries() {
+    const registries = [];
+    let dongNai = null;
+    if (typeof module === 'object' && module.exports) {
+      try { dongNai = require('./data/dong-nai-ocop-certified'); } catch (_) {}
+    } else if (root.OcopDongNaiCertified) {
+      dongNai = root.OcopDongNaiCertified;
+    }
+    if (dongNai && Array.isArray(dongNai.records)) {
+      registries.push({
+        province: 'Đồng Nai',
+        scope: 'local_province',
+        source: dongNai.source,
+        records: dongNai.records
+      });
+    }
+    if (Array.isArray(root.OCOPAdditionalCertifiedRegistries)) {
+      root.OCOPAdditionalCertifiedRegistries.forEach(reg => {
+        if (reg && Array.isArray(reg.records)) registries.push(reg);
+      });
+    }
+    return registries;
+  }
+
+  function findVerifiedCertificationRecord(query) {
+    const q = fold(query);
+    if (!q) return null;
+    for (const reg of getCertificationRegistries()) {
+      for (const rec of reg.records) {
+        const recName = fold(rec.name);
+        if (recName.length >= 6 && q.includes(recName)) {
+          return { record: rec, source: reg.source, province: rec.province || reg.province };
+        }
+      }
+    }
+    return null;
+  }
+
+  function answerCertificationCheck(query, products = [], language = 'vi', history = []) {
+    const q = fold(query);
+    if (!/chung nhan|kiem chung|xac minh|giay chung nhan|quyet dinh ocop|certificate|certification|verify ocop/.test(q)) return null;
+    const verified = findVerifiedCertificationRecord(query);
+    const en = language === 'en';
+    if (verified) {
+      const { record, source, province } = verified;
+      const message = en
+        ? `Dạ, verified local OCOP record found (${province} — ${source.decisionNumber}, dated ${source.decisionDate}): **${record.name}** · ${record.stars}★ (${record.score} points) · Producer: ${record.producer} · Address: ${record.address}. Note: This verification covers the local ${province} registry, not a nationwide certificate database.`
+        : `Dạ, hệ thống ghi nhận hồ sơ chứng nhận OCOP chính thức (${province} — Quyết định ${source.decisionNumber} ngày ${source.decisionDate}):\n• **${record.name}** · OCOP ${record.stars} sao (${record.score} điểm)\n• Chủ thể: ${record.producer}\n• Địa chỉ: ${record.address}\nLưu ý: Đây là nguồn đối chiếu chính thức của địa phương ${province}, không đại diện cho danh sách xác minh toàn quốc.`;
+      return {
+        message,
+        text_response: message,
+        productIds: [],
+        suggested_products: [],
+        combos: [],
+        dynamic_chips: [],
+        verificationStatus: 'verified_local_record',
+        verificationSource: source,
+        catalogChecked: true,
+        knowledgeSource: 'official_local_registry',
+        responseMode: 'certification_verification'
+      };
+    }
+    const catalogueProduct = Array.isArray(products) ? findProduct(query, products, history) : null;
+    if (catalogueProduct) {
+      const message = en
+        ? `Dạ, **${catalogueProduct.name}** (${catalogueProduct.region || 'Vietnam'}) is listed in the store catalogue as ${catalogueProduct.stars || 'N/A'}★, but there is currently no official OCOP verification record for this product in the system. Please confirm the certificate directly with the seller.`
+        : `Dạ, **${catalogueProduct.name}** (${catalogueProduct.region || 'Việt Nam'}) đang có mức ${catalogueProduct.stars || ''} sao theo dữ liệu danh mục cửa hàng cung cấp; hiện hệ thống chưa có bản ghi chứng nhận OCOP chính thức để xác minh cho sản phẩm này. Anh/chị vui lòng đối chiếu hồ sơ chứng nhận trực tiếp với chủ thể hoặc người bán ạ.`;
+      return {
+        message,
+        text_response: message,
+        productIds: [catalogueProduct.id],
+        suggested_products: [catalogueProduct.id],
+        combos: [],
+        dynamic_chips: [],
+        verificationStatus: 'unverified',
+        catalogChecked: true,
+        knowledgeSource: 'current_catalog',
+        responseMode: 'certification_verification'
+      };
+    }
+    return null;
+  }
+
+  const api = {answer, answerGeneralCompliance, answerCertificationCheck, findVerifiedCertificationRecord, getCertificationRegistries, findProduct};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.OCOPCustomerQuestionGuide = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

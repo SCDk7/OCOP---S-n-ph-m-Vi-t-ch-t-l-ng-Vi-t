@@ -88,16 +88,16 @@
          console.error('Province registry could not be loaded:', error);
      });
  </script>
- <script src="ai-shopping.js?v=1abd4feaa993"></script>
+ <script src="ai-shopping.js?v=9f7eeb9e54ab"></script>
 <script src="ai-web-research.js?v=18d72c462cdb"></script>
-<script src="ocop-assistant-profile.js?v=41823d6977b8"></script>
+<script src="ocop-assistant-profile.js?v=a1c996a07e14"></script>
 <script src="catalog-facts.js?v=097ae56b7ac5"></script>
-<script src="customer-question-guide.js?v=295d9df580f2"></script>
+<script src="customer-question-guide.js?v=a1d42cd1443a"></script>
 <script src="product-consultant.js?v=68220bb323fd"></script>
 <script src="ai-scenarios.js?v=50302f546ff1"></script>
 <script src="product-locations.js?v=2d164b8c86cc"></script>
 <script src="ai-request-analysis.js?v=073d26cd533e"></script>
-<script src="chat-fallback.js?v=6aad4bf8f781"></script>
+<script src="chat-fallback.js?v=2918e1e8a059"></script>
 <script src="client-image-match.js?v=c389f5aee247"></script>
  <script src="chat-language.js?v=832cd735312d"></script>
  <link rel="stylesheet" href="assets/tailwind.css?v=0566208811d9">
@@ -108,7 +108,7 @@
  <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css?v=a78371028241">
  <!-- Project Stylesheets -->
  <link rel="stylesheet" href="style.css?v=8aec987c157e">
-    <link rel="stylesheet" href="skytech-complete.css?v=c8fae35121f1">
+    <link rel="stylesheet" href="skytech-complete.css?v=b4fd2fb03087">
  <!-- <link rel="stylesheet" href="styledangcap.css"> -->
  <!-- <link rel="stylesheet" href="SuaLoiKoClick.css"> -->
     <style id="marketplace-compat-rules">
@@ -264,10 +264,10 @@
   <span id="i18n-top-strategic"></span><span id="i18n-top-intro"></span><span id="i18n-top-centers"></span><span id="i18n-top-specs"></span>
  </div>
 
- <!-- 1. HEADER & UNIFIED NAVIGATION -->
+ <!-- 1. HEADER & UNIFIED NATIONWIDE NAVIGATION -->
  <header id="storefront-main-header" class="storefront-header sticky top-0 z-40 w-full">
   <div class="ocop-header-inner">
-   <a href="#" class="ocop-brand-link" aria-label="OCOP Sales - Trang chủ">
+   <a href="#" class="ocop-brand-link" aria-label="OCOP Sales - Trang chủ OCOP Việt Nam">
     <img class="ocop-brand-mark" src="assets/ocop-logo.svg" width="36" height="36" alt="OCOP" decoding="async">
     <span class="ocop-brand-text">
      <span class="ocop-brand-title">OCOP SALES</span>
@@ -275,8 +275,35 @@
     </span>
    </a>
 
+   <nav class="ocop-nav-links header-primary-nav" aria-label="Điều hướng nhanh toàn quốc">
+    <a href="#" data-nav-key="home" class="ocop-nav-link is-active" aria-current="page">
+     <i class="fa-solid fa-house" aria-hidden="true"></i>
+     <span id="nav-link-home">Trang chủ</span>
+    </a>
+    <button type="button" data-nav-key="products" onclick="navigateToNationwideProducts()" class="ocop-nav-link">
+     <i class="fa-solid fa-basket-shopping" aria-hidden="true"></i>
+     <span id="header-nav-products-label">Sản phẩm</span>
+    </button>
+    <button type="button" data-nav-key="map" onclick="scrollToExploreMap(); window.setActiveNavItem?.('map');" class="ocop-nav-link">
+     <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
+     <span id="header-nav-stores-label">Bản đồ OCOP</span>
+    </button>
+    <button type="button" data-nav-key="stores" onclick="openAllStoresModal(); window.setActiveNavItem?.('stores');" class="ocop-nav-link">
+     <i class="fa-solid fa-store" aria-hidden="true"></i>
+     <span id="nav-link-directory">Điểm bán</span>
+    </button>
+    <a href="about/" data-nav-key="about" class="ocop-nav-link">
+     <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+     <span id="nav-link-about">Giới thiệu</span>
+    </a>
+    <a href="contact/" data-nav-key="support" class="ocop-nav-link">
+     <i class="fa-solid fa-headset" aria-hidden="true"></i>
+     <span id="nav-link-support">Hỗ trợ</span>
+    </a>
+   </nav>
+
    <div class="header-right-actions">
-    <button type="button" id="header-ai-toggle" onclick="toggleAIChat(true)" class="header-ai-button" aria-label="Tư vấn AI" title="Tư vấn sản phẩm &amp; quà tặng">
+    <button type="button" id="header-ai-toggle" onclick="toggleAIChat(true)" class="header-ai-button" aria-label="Tư vấn AI" title="Tư vấn sản phẩm &amp; quà tặng toàn quốc">
      <i class="fa-solid fa-comments" aria-hidden="true"></i>
      <span id="header-ai-label" class="header-ai-label">Tư vấn AI</span>
     </button>
@@ -307,7 +334,7 @@
      <span id="customer-account-btn-text">Đăng nhập</span>
     </button>
 
-    <button type="button" id="mobile-menu-toggle-btn" class="ocop-mobile-menu-btn" aria-label="Mở menu điều hướng" aria-expanded="false" aria-controls="mobile-storefront-nav" title="Menu điều hướng">
+    <button type="button" id="mobile-menu-toggle-btn" class="ocop-mobile-menu-btn" aria-label="Mở menu điều hướng toàn quốc" aria-expanded="false" aria-controls="mobile-storefront-nav" title="Menu điều hướng OCOP Việt Nam">
      <span class="ocop-hamburger-lines" aria-hidden="true">
       <span class="ocop-hamburger-line"></span>
       <span class="ocop-hamburger-line"></span>
@@ -330,13 +357,13 @@
   </div>
  </header>
 
- <!-- Single Unified Hamburger Navigation Menu (#mobile-storefront-nav) -->
+ <!-- Single Unified Nationwide Hamburger Navigation Menu (#mobile-storefront-nav) -->
  <div id="mobile-nav-backdrop" class="ocop-mobile-nav-backdrop" hidden></div>
- <nav id="mobile-storefront-nav" aria-label="Điều hướng chính" hidden>
+ <nav id="mobile-storefront-nav" aria-label="Điều hướng toàn quốc OCOP Việt Nam" hidden>
   <div class="ocop-mobile-drawer-head">
    <span class="font-extrabold text-xs tracking-wider uppercase text-emerald-950 flex items-center gap-2">
     <img class="ocop-brand-mark" src="assets/ocop-logo.svg" width="26" height="26" alt="" aria-hidden="true">
-    <span>Danh mục điều hướng</span>
+    <span>OCOP Việt Nam — Toàn quốc</span>
    </span>
    <button type="button" id="mobile-menu-close-btn" class="ocop-mobile-drawer-close" aria-label="Đóng menu">
     <i class="fa-solid fa-xmark" aria-hidden="true"></i>
@@ -344,31 +371,48 @@
   </div>
   <a href="#" data-nav-key="home" onclick="event.preventDefault(); window.scrollTo({top:0,behavior:'smooth'}); window.setActiveNavItem?.('home');" class="ocop-nav-link is-active" aria-current="page">
    <i class="fa-solid fa-house" aria-hidden="true"></i>
-   <span id="nav-link-home">Trang chủ</span>
+   <span>Trang chủ — OCOP Việt Nam</span>
   </a>
-  <button type="button" data-nav-key="products" onclick="scrollToProducts(); window.setActiveNavItem?.('products');" class="ocop-nav-link">
+  <button type="button" data-nav-key="products" onclick="navigateToNationwideProducts()" class="ocop-nav-link">
    <i class="fa-solid fa-basket-shopping" aria-hidden="true"></i>
-   <span id="header-nav-products-label">Sản phẩm</span>
+   <span>Khám phá sản phẩm OCOP toàn quốc</span>
   </button>
   <button type="button" data-nav-key="map" onclick="scrollToExploreMap(); window.setActiveNavItem?.('map');" class="ocop-nav-link">
    <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
-   <span id="header-nav-stores-label">Bản đồ OCOP</span>
+   <span>Bản đồ OCOP Việt Nam</span>
+  </button>
+  <button type="button" data-nav-key="provinces" onclick="navigateToProvinceExplorer()" class="ocop-nav-link">
+   <i class="fa-solid fa-earth-asia" aria-hidden="true"></i>
+   <span>Khám phá đặc sản theo tỉnh/thành</span>
   </button>
   <button type="button" data-nav-key="stores" onclick="openAllStoresModal(); window.setActiveNavItem?.('stores');" class="ocop-nav-link">
    <i class="fa-solid fa-store" aria-hidden="true"></i>
-   <span id="nav-link-directory">Điểm bán</span>
+   <span>Hệ thống cửa hàng và điểm bán</span>
   </button>
+  <button type="button" data-nav-key="stars" onclick="navigateToStarFilter()" class="ocop-nav-link">
+   <i class="fa-solid fa-star" aria-hidden="true"></i>
+   <span>Sản phẩm OCOP theo hạng sao</span>
+  </button>
+  <button type="button" data-nav-key="verify" onclick="navigateToOcopVerification()" class="ocop-nav-link">
+   <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+   <span>Kiểm chứng chứng nhận OCOP</span>
+  </button>
+  <div class="ocop-mobile-drawer-divider"></div>
   <a href="about/" data-nav-key="about" class="ocop-nav-link">
    <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-   <span id="nav-link-about">Giới thiệu</span>
+   <span>Giới thiệu nền tảng</span>
   </a>
   <a href="contact/" data-nav-key="support" class="ocop-nav-link">
    <i class="fa-solid fa-headset" aria-hidden="true"></i>
-   <span id="nav-link-support">Hỗ trợ</span>
+   <span>Hỗ trợ khách hàng</span>
   </a>
+  <button type="button" data-nav-key="partner" onclick="openPartnerRegistrationModal()" class="ocop-nav-link">
+   <i class="fa-solid fa-handshake" aria-hidden="true"></i>
+   <span>Liên hệ và hợp tác toàn quốc</span>
+  </button>
   <div class="ocop-mobile-drawer-divider"></div>
   <a href="privacy/" class="ocop-mobile-drawer-sublink">
-   <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+   <i class="fa-solid fa-lock" aria-hidden="true"></i>
    <span id="nav-link-privacy">Chính sách bảo mật</span>
   </a>
  </nav>
@@ -394,7 +438,7 @@
      <form class="ocop-hero-search-wrap" role="search" onsubmit="event.preventDefault(); filterProductsGlobal(document.getElementById('hero-search-input').value); scrollToProducts();">
       <i class="fa-solid fa-magnifying-glass text-stone-400 pl-2.5 text-sm" aria-hidden="true"></i>
       <label for="hero-search-input" class="sr-only">Tìm kiếm đặc sản OCOP Việt Nam</label>
-      <input id="hero-search-input" type="search" oninput="syncAllSearchInputs(this.value); scheduleProductSearch(this.value)" onkeydown="handleSearchKeydown(event)" placeholder="Tìm trà, mật ong, hạt điều, cà phê, tên tỉnh hoặc mã sản phẩm..." autocomplete="off">
+      <input id="hero-search-input" type="search" oninput="syncAllSearchInputs(this.value); scheduleProductSearch(this.value)" onkeydown="handleSearchKeydown(event)" placeholder="Tìm sản phẩm, đặc sản, chủ thể hoặc tỉnh/thành trên toàn quốc..." autocomplete="off">
       <button type="button" data-voice-search="hero-search-input" aria-pressed="false" aria-label="Tìm kiếm bằng giọng nói" title="Tìm kiếm bằng giọng nói" class="w-9 h-9 rounded-lg text-stone-500 hover:text-emerald-900 hover:bg-stone-100 flex items-center justify-center cursor-pointer shrink-0">
        <i class="fa-solid fa-microphone"></i>
       </button>
@@ -1116,7 +1160,7 @@
  </div>
  <div>
  <h4 class="font-extrabold text-xs tracking-wide text-amber-100 flex items-center">
- <span id="chat-title" data-legacy="❖ TƯ VẤN THEO DANH MỤC OCOP VIỆT NAM">TRỢ LÝ ĐẶC SẢN OCOP VIỆT NAM</span>
+ <span id="chat-title" data-legacy="❖ TƯ VẤN THEO DANH MỤC OCOP VIỆT NAM">TRỢ LÝ AI OCOP VIỆT NAM</span>
  </h4>
  </div>
  </div>
@@ -1132,8 +1176,8 @@
  <div class="flex items-start space-x-2">
  <img src="assets/ocop-ai-avatar.svg" onerror="this.onerror=null;this.src='assets/ocop-logo.svg';" alt="Trợ lý AI OCOP" class="ocop-chat-avatar ocop-chat-avatar--message" loading="lazy" decoding="async">
  <div class="bg-white p-3.5 rounded-2xl border border-emerald-100 text-gray-800 shadow-sm leading-relaxed max-w-[85%] min-w-0">
- <p class="font-bold text-ocopGreen" id="chat-greeting">Xin chào! Em tư vấn đặc sản OCOP Đồng Nai dựa trên danh mục và danh bạ nội bộ của cửa hàng.</p>
- <p class="mt-1.5" id="chat-guidance">Hãy hỏi về sản phẩm, giá tham khảo hoặc điểm bán Đồng Nai. Nếu dữ liệu chưa có, em sẽ nói rõ thay vì tự suy đoán.</p>
+ <p class="font-bold text-ocopGreen" id="chat-greeting">Xin chào! Em là Trợ lý AI OCOP Việt Nam, hỗ trợ tư vấn đặc sản OCOP toàn quốc dựa trên danh mục và danh bạ nội bộ của cửa hàng.</p>
+ <p class="mt-1.5" id="chat-guidance">Hãy hỏi về sản phẩm, giá tham khảo, tỉnh/thành hoặc điểm bán OCOP toàn quốc. Nếu dữ liệu chưa có, em sẽ nói rõ thay vì tự suy đoán.</p>
  <p class="mt-1.5 text-[10px] text-gray-500" id="chat-disclaimer">Chatbot không tra cứu web; giá và địa chỉ cần được cửa hàng xác nhận trước khi mua hoặc ghé thăm.</p>
  </div>
  </div>
@@ -1165,7 +1209,7 @@
  <p id="ai-chat-image-hint" class="text-[10px] text-gray-500" hidden></p>
  <div class="flex items-center space-x-2">
  <button type="button" id="chat-add-image-button" onclick="document.getElementById('ai-chat-image-input').click()" aria-label="Thêm ảnh" title="Thêm ảnh (dán Ctrl+V hoặc kéo thả)" class="w-9 h-9 flex-shrink-0 rounded-2xl border border-gray-200 bg-gray-50 text-ocopGreen hover:bg-emerald-50 transition flex items-center justify-center cursor-pointer"><i class="fa-solid fa-image text-sm"></i></button>
- <textarea id="ai-chat-input" rows="1" aria-label="Tin nhắn: Enter để gửi, Ctrl + Enter để xuống dòng" title="Enter để gửi · Ctrl + Enter để xuống dòng" placeholder="Hỏi về đặc sản hoặc điểm bán Đồng Nai..." class="min-w-0 flex-1 bg-gray-50 border border-gray-200 rounded-2xl px-3.5 py-2 text-xs focus:outline-none focus:border-ocopGreen"></textarea>
+ <textarea id="ai-chat-input" rows="1" aria-label="Tin nhắn: Enter để gửi, Ctrl + Enter để xuống dòng" title="Enter để gửi · Ctrl + Enter để xuống dòng" placeholder="Tìm sản phẩm, đặc sản hoặc tỉnh/thành trên toàn quốc..." class="min-w-0 flex-1 bg-gray-50 border border-gray-200 rounded-2xl px-3.5 py-2 text-xs focus:outline-none focus:border-ocopGreen"></textarea>
  <button type="button" id="chat-voice-button" aria-label="Nhập bằng giọng nói" title="Nhập bằng giọng nói" aria-pressed="false" aria-controls="ai-chat-input" class="w-9 h-9 flex-shrink-0 rounded-2xl border border-gray-200 bg-gray-50 text-ocopGreen hover:bg-emerald-50 transition flex items-center justify-center cursor-pointer"><i class="fa-solid fa-microphone text-sm" aria-hidden="true"></i></button>
  <button onclick="sendAIMessage()" id="chat-send-button" aria-label="Gửi tin nhắn" class="w-9 h-9 flex-shrink-0 rounded-2xl bg-ocopGreen text-ocopGold hover:bg-ocopGreenLight transition flex items-center justify-center font-bold shadow cursor-pointer disabled:opacity-60 disabled:cursor-wait"><i class="fa-solid fa-paper-plane text-xs"></i></button>
  </div>
@@ -2630,7 +2674,7 @@
  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
  <div>
  <label for="reg-store-province" class="block font-bold text-slate-700 mb-1">Tỉnh / Thành Phố:</label>
- <input type="text" id="reg-store-province" required placeholder="VD: Đồng Nai" class="w-full px-3 py-2.5 rounded-xl bg-white border border-sky-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 font-medium shadow-2xs">
+ <input type="text" id="reg-store-province" required placeholder="VD: Hà Nội, Lâm Đồng, Đồng Nai..." class="w-full px-3 py-2.5 rounded-xl bg-white border border-sky-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 font-medium shadow-2xs">
  </div>
  <div>
  <label for="reg-store-phone" class="block font-bold text-slate-700 mb-1">Hotline / Zalo:</label>
@@ -2816,11 +2860,13 @@
         let lastAIRecommendedProductIds = [];
         let lastAIRecommendationCriteria = null;
         let lastAIComboMarkup = null;
+        let currentViewingProductId = null;
         function getCatalogRequestScope() {
             return {
                 provinceId: selectedProvince?.id || null,
                 regionId: currentRegionId || null,
-                macroRegion: currentMacroRegion || null
+                macroRegion: currentMacroRegion || null,
+                viewingProductId: currentViewingProductId || null
             };
         }
         let ordersHistory = [];
@@ -5738,18 +5784,18 @@
             const messagesEl = document.getElementById('ai-chat-messages');
             if (messagesEl) {
                 const greetingMap = {
-                    vi: 'Xin chào! Mình hỗ trợ tra cứu đặc sản và điểm bán OCOP Đồng Nai từ dữ liệu nội bộ.',
-                    en: 'Hello! I can help find Dong Nai OCOP specialties and stores using internal data.',
-                    zh: '您好！我可以根据内部数据查询同奈省 OCOP 特产和销售点。',
-                    ko: '안녕하세요! 내부 데이터로 동나이 OCOP 특산품과 판매처를 안내합니다.',
-                    ja: 'こんにちは。内部データからドンナイのOCOP特産品と販売店をご案内します。'
+                    vi: 'Xin chào! Em là Trợ lý AI OCOP Việt Nam, hỗ trợ tra cứu đặc sản và điểm bán OCOP toàn quốc từ dữ liệu nội bộ.',
+                    en: 'Hello! I am the Vietnam OCOP AI Assistant. I can help find nationwide OCOP specialties and stores using internal data.',
+                    zh: '您好！我是越南 OCOP AI 助手，可以根据内部数据查询全国 OCOP 特产和销售点。',
+                    ko: '안녕하세요! 베트남 OCOP AI 어시스턴트입니다. 내부 데이터로 전국 OCOP 특산품과 판매처를 안내합니다.',
+                    ja: 'こんにちは。ベトナムOCOP AIアシスタントです。内部データから全国のOCOP特産品と販売店をご案内します。'
                 };
                 const guideMap = {
-                    vi: 'Hỏi về sản phẩm hoặc điểm bán Đồng Nai. Mình chỉ trả lời theo danh mục và danh bạ nội bộ đã được cung cấp.',
-                    en: 'Ask about Dong Nai products or stores. Replies use only the supplied internal catalogue and directory.',
-                    zh: '请询问同奈省产品或销售点。回答仅依据提供的内部目录。',
-                    ko: '동나이 상품이나 판매처를 질문하세요. 제공된 내부 목록만 사용합니다.',
-                    ja: 'ドンナイの商品や販売店についてご質問ください。提供された内部カタログのみを使用します。'
+                    vi: 'Hỏi về sản phẩm, hạng sao hoặc điểm bán OCOP theo tỉnh/thành trên toàn quốc. Em chỉ trả lời theo danh mục và danh bạ nội bộ đã được cung cấp.',
+                    en: 'Ask about nationwide OCOP products, star ratings, or stores by province. Replies use only the supplied internal catalogue and directory.',
+                    zh: '请询问全国各省市的 OCOP 产品、星级或销售点。回答仅依据提供的内部目录。',
+                    ko: '전국 시·도의 OCOP 상품, 등급 또는 판매처를 질문하세요. 제공된 내부 목록만 사용합니다.',
+                    ja: '全国各省市のOCOP商品、等級、販売店についてご質問ください。提供された内部カタログのみを使用します。'
                 };
                 messagesEl.innerHTML = `
                     <div class="flex items-start space-x-2">
@@ -6795,7 +6841,7 @@
                     return {
                         message: msg,
                         productIds: pIds,
-                        dynamic_chips: ["Điểm bán Đồng Nai", "Đặc sản Đồng Nai"],
+                        dynamic_chips: ["Điểm bán toàn quốc", "Đặc sản toàn quốc"],
                         handoffAdmin: false,
                         localFallback: true
                     };
@@ -6818,17 +6864,17 @@
                     return {
                         message: msg,
                         productIds: pIds,
-                        dynamic_chips: ["Đặc sản Đồng Nai", "Điểm bán Đồng Nai"],
+                        dynamic_chips: ["Đặc sản toàn quốc", "Điểm bán toàn quốc"],
                         handoffAdmin: false,
                         localFallback: true
                     };
                 }
                 return {
                     message: english
-                        ? "I only have internal catalogue and store-directory information for Dong Nai. I do not have a matching entry for that request."
-                        : "Mình chỉ có dữ liệu danh mục và danh bạ nội bộ về Đồng Nai. Hiện chưa có mục phù hợp trong dữ liệu được cung cấp.",
+                        ? "I only use the approved nationwide OCOP catalogue and internal store directory. There is currently no matching store entry for that request."
+                        : "Dạ, trợ lý chỉ dùng danh mục OCOP toàn quốc và danh bạ điểm bán nội bộ đã được duyệt. Hiện chưa có điểm bán phù hợp cho yêu cầu này ạ.",
                     productIds: [],
-                    dynamic_chips: ["Đặc sản Đồng Nai", "Điểm bán Đồng Nai"],
+                    dynamic_chips: ["Đặc sản toàn quốc", "Tìm điểm bán"],
                     handoffAdmin: false,
                     localFallback: true
                 };
@@ -9040,7 +9086,8 @@
             if (!p) return;
             const store = getApprovedStoreInfo(productId);
             const container = document.getElementById('quickview-content');
-            window.OcopChatSuggestionsUI?.setContext({ viewingProduct: p });
+            currentViewingProductId = p.id;
+            window.OcopChatSuggestionsUI?.setContext({ viewingProduct: p, selectedProvince: p.region || '' });
             const starSuffixMap = { vi: 'SAO', en: 'STARS', zh: '星级', ko: '성급', ja: 'つ星' };
             const coopLabelMap = {
                 vi: 'Hợp tác xã / Cơ sở sản xuất chứng nhận:',
@@ -12017,69 +12064,69 @@
             }
             // 5. Chat input & quick replies
             const chatPlaceholders = {
-                vi: 'Hỏi về đặc sản hoặc điểm bán Đồng Nai...',
-                en: 'Ask about Dong Nai products or stores...',
-                zh: '询问同奈省特产或销售点…',
-                ko: '동나이 특산품 또는 판매처를 질문하세요…',
-                ja: 'ドンナイの特産品や販売店について質問…'
+                vi: 'Tìm sản phẩm, đặc sản hoặc tỉnh/thành trên toàn quốc...',
+                en: 'Search OCOP products, specialties, or provinces across Vietnam...',
+                zh: '搜索越南全国 OCOP 产品、特产或省市…',
+                ko: '베트남 전국 OCOP 상품, 특산품 또는 시·도를 검색하세요…',
+                ja: 'ベトナム全国のOCOP商品、特産品、省市を検索…'
             };
             const chatInput = document.getElementById('ai-chat-input');
             if (chatInput) chatInput.placeholder = chatPlaceholders[currentLanguage] || chatPlaceholders.vi;
             const chatSubtitleMap = {
-                vi: 'Dữ liệu OCOP Đồng Nai nội bộ',
-                en: 'Internal Dong Nai OCOP data',
-                zh: '同奈省 OCOP 内部数据',
-                ko: '동나이 OCOP 내부 데이터',
-                ja: 'ドンナイOCOP内部データ'
+                vi: 'Dữ liệu OCOP Việt Nam nội bộ',
+                en: 'Internal Vietnam OCOP data',
+                zh: '越南 OCOP 内部数据',
+                ko: '베트남 OCOP 내부 데이터',
+                ja: 'ベトナムOCOP内部データ'
             };
             const chatSub = document.getElementById('chat-subtitle');
             if (chatSub) chatSub.textContent = chatSubtitleMap[currentLanguage] || chatSubtitleMap.vi;
             window.chatDictation?.refreshLabels();
             const chatMessages = document.getElementById('ai-chat-messages');
             const greetings = {
-                vi: 'Xin chào! Mình hỗ trợ tra cứu đặc sản và điểm bán OCOP Đồng Nai từ dữ liệu nội bộ.',
-                en: 'Hello! I can help find Dong Nai OCOP specialties and stores using internal data.',
-                zh: '您好！我可以根据内部数据查询同奈省 OCOP 特产和销售点。',
-                ko: '안녕하세요! 내부 데이터로 동나이 OCOP 특산품과 판매처를 안내합니다.',
-                ja: 'こんにちは。内部データからドンナイのOCOP特産品と販売店をご案内します。'
+                vi: 'Xin chào! Em là Trợ lý AI OCOP Việt Nam, hỗ trợ tra cứu đặc sản và điểm bán OCOP toàn quốc từ dữ liệu nội bộ.',
+                en: 'Hello! I am the Vietnam OCOP AI Assistant. I can help find nationwide OCOP specialties and stores using internal data.',
+                zh: '您好！我是越南 OCOP AI 助手，可以根据内部数据查询全国 OCOP 特产和销售点。',
+                ko: '안녕하세요! 베트남 OCOP AI 어시스턴트입니다. 내부 데이터로 전국 OCOP 특산품과 판매처를 안내합니다.',
+                ja: 'こんにちは。ベトナムOCOP AIアシスタントです。内部データから全国のOCOP特産品と販売店をご案内します。'
             };
             const guidances = {
-                vi: 'Hỏi về sản phẩm hoặc điểm bán Đồng Nai. Mình chỉ trả lời theo danh mục và danh bạ nội bộ đã được cung cấp.',
-                en: 'Ask about Dong Nai products or stores. Replies use only the supplied internal catalogue and directory.',
-                zh: '请询问同奈省产品或销售点。回答仅依据提供的内部目录。',
-                ko: '동나이 상품이나 판매처를 질문하세요. 제공된 내부 목록만 사용합니다.',
-                ja: 'ドンナイの商品や販売店についてご質問ください。提供された内部カタログのみを使用します。'
+                vi: 'Hỏi về sản phẩm, hạng sao hoặc điểm bán OCOP theo tỉnh/thành trên toàn quốc. Em chỉ trả lời theo danh mục và danh bạ nội bộ đã được cung cấp.',
+                en: 'Ask about nationwide OCOP products, star ratings, or stores by province. Replies use only the supplied internal catalogue and directory.',
+                zh: '请询问全国各省市的 OCOP 产品、星级或销售点。回答仅依据提供的内部目录。',
+                ko: '전국 시·도의 OCOP 상품, 등급 또는 판매처를 질문하세요. 제공된 내부 목록만 사용합니다.',
+                ja: '全国各省市のOCOP商品、等級、販売店についてご質問ください。提供された内部カタログのみを使用します。'
             };
             const gEl = document.getElementById('chat-greeting');
             if (gEl) gEl.textContent = greetings[currentLanguage] || greetings.vi;
             const guidEl = document.getElementById('chat-guidance');
             if (guidEl) guidEl.textContent = guidances[currentLanguage] || guidances.vi;
             const promptButtons = document.querySelectorAll('#ai-chat-quick-replies .chat-prompt');
-            // Quick prompts stay within the Dong Nai internal catalogue.
+            // Quick prompts cover the nationwide Vietnam OCOP internal catalogue.
             const quickPrompts = {
                 vi: [
-                    ['🍵 Đặc sản OCOP Đồng Nai', 'Cho tôi xem đặc sản OCOP Đồng Nai có trong danh mục'],
-                    ['🏪 Tìm điểm bán', 'Tìm điểm bán OCOP Đồng Nai trong danh bạ nội bộ'],
+                    ['🍵 Đặc sản OCOP toàn quốc', 'Cho tôi xem các đặc sản OCOP nổi bật trên toàn quốc trong danh mục'],
+                    ['🏪 Tìm điểm bán toàn quốc', 'Tìm điểm bán OCOP toàn quốc trong danh bạ nội bộ'],
                     ['📋 Hỏi về dữ liệu', 'Bạn sử dụng những nguồn dữ liệu nào?']
                 ],
                 en: [
-                    ['🍵 Dong Nai OCOP specialties', 'Show me Dong Nai OCOP products in the catalogue'],
-                    ['🏪 Find a store', 'Find Dong Nai OCOP stores in the internal directory'],
+                    ['🍵 Nationwide OCOP specialties', 'Show me featured Vietnam OCOP products in the catalogue'],
+                    ['🏪 Find OCOP stores', 'Find OCOP stores across Vietnam in the internal directory'],
                     ['📋 About the data', 'What data sources do you use?']
                 ],
                 zh: [
-                    ['🍵 同奈省 OCOP 特产', '显示目录中的同奈省 OCOP 产品'],
-                    ['🏪 查找销售点', '在内部目录中查找同奈省 OCOP 销售点'],
+                    ['🍵 越南全国 OCOP 特产', '显示目录中的越南全国 OCOP 产品'],
+                    ['🏪 查找全国销售点', '在内部目录中查找越南 OCOP 销售点'],
                     ['📋 数据说明', '您使用哪些数据来源？']
                 ],
                 ko: [
-                    ['🍵 동나이 OCOP 특산품', '목록에 있는 동나이 OCOP 상품을 보여 주세요'],
-                    ['🏪 판매처 찾기', '내부 목록에서 동나이 OCOP 판매처를 찾아 주세요'],
+                    ['🍵 베트남 전국 OCOP 특산품', '목록에 있는 베트남 전국 OCOP 상품을 보여 주세요'],
+                    ['🏪 전국 판매처 찾기', '내부 목록에서 베트남 OCOP 판매처를 찾아 주세요'],
                     ['📋 데이터 안내', '어떤 데이터 출처를 사용하나요?']
                 ],
                 ja: [
-                    ['🍵 ドンナイ OCOP 特産品', 'カタログにあるドンナイのOCOP商品を表示'],
-                    ['🏪 販売店を探す', '内部ディレクトリからドンナイのOCOP販売店を探す'],
+                    ['🍵 ベトナム全国 OCOP 特産品', 'カタログにあるベトナム全国のOCOP商品を表示'],
+                    ['🏪 全国の販売店を探す', '内部ディレクトリからベトナムのOCOP販売店を探す'],
                     ['📋 データについて', 'どのデータソースを使用していますか？']
                 ]
             };
@@ -14194,11 +14241,46 @@ function updateCustomerHeaderUI() {
 <script src="storefront-ui.js?v=f51fc3c9f280"></script>
 <script src="ui-branding.js?v=66dc84bfc24e"></script>
 <script src="storefront-navigation.js?v=8e0b44ee4b5c"></script>
-<script src="chatbot-suggestions.js?v=e437789ec15a"></script>
+<script src="chatbot-suggestions.js?v=65756cda9347"></script>
 <script src="storefront-router.js?v=a1b02371d840"></script>
 <script src="tourism-discovery.js?v=cab8443ceb12"></script>
 
 <script id="marketplace-ui-helpers">
+    function navigateToNationwideProducts() {
+        if (typeof window.clearSelectedProvince === 'function' && window.selectedOcopProvince) {
+            window.clearSelectedProvince();
+        }
+        if (typeof window.scrollToProducts === 'function') window.scrollToProducts();
+        else document.getElementById('products-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        window.setActiveNavItem?.('products');
+    }
+    window.navigateToNationwideProducts = navigateToNationwideProducts;
+
+    function navigateToProvinceExplorer() {
+        switchExploreView('list');
+        document.getElementById('explore-province-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        window.setActiveNavItem?.('provinces');
+        setTimeout(() => document.getElementById('province-map-search')?.focus({ preventScroll: true }), 260);
+    }
+    window.navigateToProvinceExplorer = navigateToProvinceExplorer;
+
+    function navigateToStarFilter() {
+        if (typeof window.scrollToProducts === 'function') window.scrollToProducts();
+        else document.getElementById('products-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        window.setActiveNavItem?.('stars');
+        setTimeout(() => document.getElementById('shopee-tier-5star')?.focus({ preventScroll: true }), 260);
+    }
+    window.navigateToStarFilter = navigateToStarFilter;
+
+    function navigateToOcopVerification() {
+        if (typeof window.showCertifiedOcopRegistry === 'function') {
+            window.showCertifiedOcopRegistry();
+        }
+        document.getElementById('certified-ocop-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        window.setActiveNavItem?.('verify');
+    }
+    window.navigateToOcopVerification = navigateToOcopVerification;
+
     function scrollToExploreMap() {
         switchExploreView('map');
         document.getElementById('explore-province-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });

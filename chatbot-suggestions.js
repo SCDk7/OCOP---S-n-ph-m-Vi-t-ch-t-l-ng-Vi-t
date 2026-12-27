@@ -12,9 +12,9 @@
             id: 'find-product',
             group: 'discover',
             icon: '🔎',
-            label: 'Tìm sản phẩm OCOP',
+            label: 'Tìm sản phẩm OCOP toàn quốc',
             mode: 'fill',
-            prompt: 'Tìm sản phẩm OCOP nổi bật trong danh mục hiện có'
+            prompt: 'Tìm sản phẩm OCOP nổi bật trên toàn quốc trong danh mục hiện có'
         },
         {
             id: 'by-province',
@@ -22,7 +22,7 @@
             icon: '📍',
             label: 'Đặc sản theo tỉnh/thành',
             mode: 'send',
-            prompt: 'Gợi ý đặc sản OCOP tiêu biểu theo tỉnh/thành trong danh mục'
+            prompt: 'Gợi ý đặc sản OCOP tiêu biểu theo tỉnh/thành trên toàn quốc trong danh mục'
         },
         {
             id: 'by-stars',
@@ -30,7 +30,7 @@
             icon: '⭐',
             label: 'OCOP 3, 4, 5 sao',
             mode: 'send',
-            prompt: 'Cho tôi xem các sản phẩm OCOP 3 sao, 4 sao và 5 sao trong danh mục'
+            prompt: 'Cho tôi xem các sản phẩm OCOP 3 sao, 4 sao và 5 sao trên toàn quốc trong danh mục'
         },
         {
             id: 'gift-ideas',
@@ -38,7 +38,7 @@
             icon: '🎁',
             label: 'Gợi ý quà tặng',
             mode: 'send',
-            prompt: 'Gợi ý set quà tặng đặc sản OCOP phù hợp biếu tặng'
+            prompt: 'Gợi ý set quà tặng đặc sản OCOP toàn quốc phù hợp biếu tặng'
         },
         {
             id: 'by-budget',
@@ -46,15 +46,15 @@
             icon: '💰',
             label: 'Tư vấn theo ngân sách',
             mode: 'fill',
-            prompt: 'Tư vấn sản phẩm OCOP với ngân sách khoảng 300.000đ - 500.000đ'
+            prompt: 'Tư vấn sản phẩm OCOP toàn quốc với ngân sách khoảng 300.000đ - 500.000đ'
         },
         {
             id: 'find-store',
             group: 'discover',
             icon: '🏪',
-            label: 'Tìm điểm bán',
+            label: 'Cửa hàng & điểm bán',
             mode: 'send',
-            prompt: 'Tìm cửa hàng và điểm bán đặc sản OCOP trong danh bạ nội bộ'
+            prompt: 'Tìm cửa hàng và điểm bán đặc sản OCOP toàn quốc trong danh bạ nội bộ'
         },
         {
             id: 'verify-ocop',
@@ -70,7 +70,7 @@
             icon: '📦',
             label: 'Đặt hàng & vận chuyển',
             mode: 'send',
-            prompt: 'Hướng dẫn đặt hàng online và thông tin vận chuyển hiện có'
+            prompt: 'Hướng dẫn đặt hàng online và thông tin vận chuyển toàn quốc hiện có'
         },
         {
             id: 'track-order',

@@ -74,5 +74,22 @@ test('both storefront pages synchronize unified AI avatar, pending-state bridge,
         assert.ok(html.includes('window.getAIRequestPending'), `${page} must expose safe pending-state getter`);
         assert.ok(html.includes('chat-suggestions-track-wrap'), `${page} must wrap suggestion track for edge fade`);
         assert.ok(!html.includes('.quick-replies-carousel { scrollbar-width: none'), `${page} must not hide suggestion bar scrollbar`);
+        // Nationwide Vietnam navigation & copy verification
+        for (const item of [
+            'Trang chủ — OCOP Việt Nam',
+            'Khám phá sản phẩm OCOP toàn quốc',
+            'Bản đồ OCOP Việt Nam',
+            'Khám phá đặc sản theo tỉnh/thành',
+            'Hệ thống cửa hàng và điểm bán',
+            'Sản phẩm OCOP theo hạng sao',
+            'Kiểm chứng chứng nhận OCOP',
+            'Giới thiệu nền tảng',
+            'Hỗ trợ khách hàng',
+            'Liên hệ và hợp tác toàn quốc'
+        ]) {
+            assert.ok(html.includes(item), `${page} must include nationwide menu item: ${item}`);
+        }
+        assert.ok(html.includes('TRỢ LÝ AI OCOP VIỆT NAM'), `${page} must use nationwide AI assistant title`);
+        assert.ok(!html.includes('Hỏi về đặc sản hoặc điểm bán Đồng Nai...'), `${page} must not default chat placeholder to Dong Nai`);
     }
 });

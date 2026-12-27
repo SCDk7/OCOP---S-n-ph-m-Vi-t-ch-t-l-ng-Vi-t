@@ -20,6 +20,8 @@
         const catalogueProducts=Array.isArray(products)?products.slice():[];
         products=copyCatalogueProducts(catalogueProducts);
         const questionGuide=typeof module==='object'&&module.exports?require('./customer-question-guide'):root.OCOPCustomerQuestionGuide;
+        const certReply=questionGuide?.answerCertificationCheck?.(query,products,language,history);
+        if(certReply)return profile.completeReply({...certReply,localFallback:true,aiProvider:'local_catalog'},language);
         const generalCompliance=!questionGuide?.findProduct(query,products)&&questionGuide?.answerGeneralCompliance(query,language);
         if(generalCompliance)return profile.completeReply({...generalCompliance,localFallback:true,aiProvider:'local_catalog'},language);
         const analysis=analyzer.analyzeCustomerRequest([...history,{role:'user',text:query}],products,{language});
@@ -74,14 +76,30 @@
             message = en
                 ? 'There is no approved B2B policy in the internal data. I can advise on products in the nationwide catalogue.'
                 : 'Dạ, dữ liệu nội bộ chưa có chính sách B2B được duyệt. Em có thể tư vấn sản phẩm trong danh mục toàn quốc ạ.';
+        }else if(Array.isArray(intent.exactRegions)&&intent.exactRegions.length>=2){
+            const sections=[];
+            const collected=[];
+            for(const prov of intent.exactRegions){
+                const provIntent={...intent,exactRegion:prov,exactRegions:[prov],isAllProvinces:false};
+                const provItems=shopping.recommendations(products.filter(p=>shopping.allowed(p,provIntent)),provIntent,2);
+                provItems.forEach(p=>{if(!collected.some(x=>x.id===p.id))collected.push(p);});
+                if(provItems.length){
+                    sections.push(`• **${prov}**: `+provItems.map(p=>`${en?p.nameEn||p.name:p.name} (${p.price.toLocaleString('vi-VN')} ₫/${p.packaging||'đơn vị'}${p.stars?`, ${p.stars}★`:''})`).join('; '));
+                }else{
+                    sections.push(`• **${prov}**: ${en?'No matching catalogue item recorded yet.':'Hiện chưa có sản phẩm phù hợp được ghi nhận trong danh mục.'}`);
+                }
+            }
+            ids=collected.map(p=>p.id);
+            if(!ids.length)knowledgeStatus='not_found';
+            message=(en?'Comparison of matching OCOP products by province:\n':'Dạ, đối chiếu sản phẩm OCOP theo từng địa phương trong danh mục:\n')+sections.join('\n');
         }else{
-            const scoped=Boolean(intent.exactRegion||intent.regionKeyword||intent.categoryOrKeyword||intent.maxPrice||intent.minStars||intent.pricePreference);
+            const scoped=Boolean(intent.isAllProvinces||intent.exactRegion||intent.regionKeyword||intent.categoryOrKeyword||intent.maxPrice||intent.minStars||intent.pricePreference);
             const selected=scoped?shopping.recommendations(products.filter(p=>shopping.allowed(p,intent)),intent).slice(0,3):[];
             ids=selected.map(p=>p.id);
             if(scoped&&!selected.length)knowledgeStatus='not_found';
-            message=selected.length?(en?'Products matching your request:\n':'Dạ, anh/chị tham khảo các sản phẩm trong danh mục:\n')+selected.map(p=>`• ${en?p.nameEn||p.name:p.name} (${p.region}) — ${p.price.toLocaleString('vi-VN')} ₫/${p.packaging||'đơn vị'}`).join('\n')
-                :scoped?(en?'No catalogue item matches these requirements. Would you like to adjust the province or product type?':'Chưa có sản phẩm phù hợp trong danh mục. Anh/chị muốn đổi tỉnh hoặc loại sản phẩm không?')
-                : (en?'Which product, province or gift budget are you interested in?':'Anh/chị muốn tìm sản phẩm, đặc sản tỉnh nào hoặc quà trong ngân sách bao nhiêu ạ?');
+            message=selected.length?(en?'Products matching your request:\n':'Dạ, anh/chị tham khảo các sản phẩm OCOP phù hợp trong danh mục toàn quốc:\n')+selected.map(p=>`• ${en?p.nameEn||p.name:p.name} (${p.region}) — ${p.price.toLocaleString('vi-VN')} ₫/${p.packaging||'đơn vị'}`).join('\n')
+                :scoped?(en?'No catalogue item matches these requirements. Would you like to adjust the province or product type?':'Chưa có sản phẩm phù hợp trong danh mục cho yêu cầu này. Anh/chị muốn đổi tỉnh/thành hoặc loại sản phẩm không?')
+                : (en?'Which product, province or gift budget are you interested in?':'Anh/chị muốn tìm sản phẩm, đặc sản tỉnh/thành nào hoặc quà trong ngân sách bao nhiêu ạ?');
             message=locations?.regionalAdviceMessage(selected,intent,language)||message;
         }
         const reply={message,text_response:message,knowledgeStatus,productIds:ids,suggested_products:ids,combos,dynamic_chips:en?['Find products','Gift ideas','Store locations']:['Tìm đặc sản','Gợi ý quà biếu','Tìm điểm bán'],handoffAdmin:Boolean(intent.isComplaint||intent.isCSKH),localFallback:true,aiProvider:'local_catalog',integrations:{gemini:false,openai:false,claude:false,wikipedia:false}};

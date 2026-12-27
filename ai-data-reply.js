@@ -52,10 +52,26 @@ function composeDataReply(products, intent, language, wikiSources = [], intentPr
     const descriptions = selected.map(p=>p.description || p.desc).filter(Boolean);
     reply = {message:descriptions.length ? (en ? 'Product catalogue information:\n' : 'Thông tin trong danh mục sản phẩm:\n') + descriptions.join('\n') : '', productIds:selected.map(p=>p.id)};
   } else if (intent.pricePreference) reply = shopping.recommendationReply(products,intent,language);
+  else if (Array.isArray(intent.exactRegions) && intent.exactRegions.length >= 2) {
+    const sections = [];
+    const collected = [];
+    for (const prov of intent.exactRegions) {
+      const provIntent = {...intent, exactRegion: prov, exactRegions: [prov], isAllProvinces: false};
+      const provItems = shopping.recommendations(products.filter(p => shopping.allowed(p, provIntent)), provIntent, 2);
+      provItems.forEach(p => { if (!collected.some(x => x.id === p.id)) collected.push(p); });
+      sections.push(provItems.length
+        ? `• **${prov}**: ` + provItems.map(p => `${en ? p.nameEn || p.name : p.name} (${p.price.toLocaleString('vi-VN')} ₫/${p.packaging || 'đơn vị'}${p.stars ? `, ${p.stars}★` : ''})`).join('; ')
+        : `• **${prov}**: ${en ? 'No matching catalogue item recorded yet.' : 'Hiện chưa có sản phẩm phù hợp trong danh mục.'}`);
+    }
+    reply = {
+      message: (en ? 'Comparison of matching OCOP products by province:\n' : 'Dạ, đối chiếu sản phẩm OCOP theo từng địa phương trong danh mục:\n') + sections.join('\n'),
+      productIds: collected.map(p => p.id)
+    };
+  }
   else {
     const items=shopping.recommendations(products,intent);
-    const scoped=intent.categoryOrKeyword || intent.exactRegion || intent.regionKeyword || intent.maxPrice || intent.minStars || products.length<=3;
-    reply={message:scoped ? (items.length ? (en ? 'Products matching your request:\n' : 'Các sản phẩm phù hợp với yêu cầu của anh/chị:\n')+items.map(p=>'• '+(en ? p.nameEn || p.name : p.name)+': '+p.price.toLocaleString('vi-VN')+' ₫'+(p.packaging ? ' / '+(en ? p.packagingEn || p.packaging : p.packaging) : '')+(items.length===1 && (p.description || p.desc) ? '\n'+(p.description || p.desc) : '')).join('\n') : (en ? 'No product matches all your requirements. Would you like to adjust the budget or product type?' : 'Chưa có món đáp ứng đầy đủ yêu cầu. Anh/chị muốn thay đổi mức giá hoặc loại sản phẩm không?')) : (en ? 'How can I help? Please tell me the product, province, or budget you are looking for.' : 'Mình có thể giúp anh/chị tìm món gì? Anh/chị cho biết sản phẩm, tỉnh thành hoặc ngân sách nhé.'),productIds:scoped ? items.map(p=>p.id) : []};
+    const scoped=intent.isAllProvinces || intent.categoryOrKeyword || intent.exactRegion || intent.regionKeyword || intent.maxPrice || intent.minStars || products.length<=3;
+    reply={message:scoped ? (items.length ? (en ? 'Products matching your request:\n' : 'Các sản phẩm phù hợp với yêu cầu của anh/chị:\n')+items.map(p=>'• '+(en ? p.nameEn || p.name : p.name)+' ('+p.region+'): '+p.price.toLocaleString('vi-VN')+' ₫'+(p.packaging ? ' / '+(en ? p.packagingEn || p.packaging : p.packaging) : '')+(items.length===1 && (p.description || p.desc) ? '\n'+(p.description || p.desc) : '')).join('\n') : (en ? 'No product matches all your requirements. Would you like to adjust the budget or product type?' : 'Chưa có món đáp ứng đầy đủ yêu cầu. Anh/chị muốn thay đổi mức giá hoặc loại sản phẩm không?')) : (en ? 'How can I help? Please tell me the product, province, or budget you are looking for.' : 'Mình có thể giúp anh/chị tìm món gì? Anh/chị cho biết sản phẩm, tỉnh thành hoặc ngân sách nhé.'),productIds:scoped ? items.map(p=>p.id) : []};
   }
 
   const regionalAdvice = !intent.requiredClarification && !intent.verifiedReviewMessage && !intent.isCombo && !intent.isGift
