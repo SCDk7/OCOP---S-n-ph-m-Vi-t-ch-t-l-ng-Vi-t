@@ -87,7 +87,7 @@ app.use((req, res, next) => {
   }
   res.setHeader('Access-Control-Expose-Headers','Retry-After, RateLimit, RateLimit-Policy, Idempotency-Replayed');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Idempotency-Key, X-OCOP-Guest-Image, x-ocop-sync-token, x-ocop-signature, x-ocop-timestamp');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Idempotency-Key, X-OCOP-CSRF, X-OCOP-Guest-Image, x-ocop-sync-token, x-ocop-signature, x-ocop-timestamp');
   next();
 });
 
@@ -206,8 +206,14 @@ const productMediaStore = createProductMediaStore({
   rootDir: __dirname,
   validProductIds: new Set(defaultProducts.map(p => p.id))
 });
-const platformDb = createOcopPlatformDb({ databaseFile: path.join(PRIVATE_DATA_DIR, 'commerce.sqlite') });
-app.use('/api/v2', createPlatformApiRouter(platformDb));
+const DEFAULT_PLATFORM_DB_PATH = path.join(DATA_DIR, 'commerce.sqlite');
+const resolvedPlatformDbPath = process.env.OCOP_DATABASE_PATH
+  ? path.resolve(__dirname, process.env.OCOP_DATABASE_PATH)
+  : DEFAULT_PLATFORM_DB_PATH;
+if (process.env.RENDER && /demo/i.test(path.basename(resolvedPlatformDbPath))) {
+  throw new Error('Demo SQLite database is forbidden on Render production.');
+}
+const platformDb = createOcopPlatformDb({ databaseFile: resolvedPlatformDbPath });
 
 function requireMediaAdmin(req, res) {
   if (typeof isAudioAdmin === 'function' && isAudioAdmin(req)) return true;
@@ -235,6 +241,7 @@ let audioRecordings = [];
 let chatImages = [];
 let aiWebsiteCatalog = { products: defaultProducts, updatedAt: new Date().toISOString() };
 app.use(security.validatePayload);
+app.use('/api/v2', createPlatformApiRouter(platformDb));
 app.use('/api/sync',(req,res,next)=>{if(requireAudioAdmin(req,res))next();});
 app.get('/api/admin/users/:id/ai-access',(req,res,next)=>{
   if(!requireAudioAdmin(req,res))return;

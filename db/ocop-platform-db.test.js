@@ -7,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const { createOcopPlatformDb } = require('./ocop-platform-db');
+const { createOcopPlatformDb, generateTotp } = require('./ocop-platform-db');
 const dongNaiCertified = require('../data/dong-nai-ocop-certified');
 
 function loadCatalog252() {
@@ -44,9 +44,10 @@ test('All 18 OCOP Platform DB, RBAC, Security, Audit & 252-Product Migration sce
         assert.ok(saBoot.userId && saBoot.mfaSecret);
         assert.throws(() => db.bootstrapSuperAdmin({ email: 'sa2@ocop.vn', password: 'AnotherStrongPassword!2026' }), /đã tồn tại/);
 
-        // Super Admin login requires MFA
+        // Super Admin login requires valid 6-digit RFC 6238 TOTP MFA (rejects missing or static raw secret)
         assert.throws(() => db.login({ email: 'superadmin@ocop.vn', password: 'SuperStrongPassword!2026' }), /MFA/);
-        const saLogin = db.login({ email: 'superadmin@ocop.vn', password: 'SuperStrongPassword!2026', mfaCode: saBoot.mfaSecret });
+        assert.throws(() => db.login({ email: 'superadmin@ocop.vn', password: 'SuperStrongPassword!2026', mfaCode: saBoot.mfaSecret }), /MFA/);
+        const saLogin = db.login({ email: 'superadmin@ocop.vn', password: 'SuperStrongPassword!2026', mfaCode: generateTotp(saBoot.mfaSecret) });
         const superAdmin = db.authenticateSession(saLogin.token);
         assert.ok(superAdmin.mfaVerified);
 

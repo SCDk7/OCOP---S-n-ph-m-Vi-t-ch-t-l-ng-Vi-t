@@ -5,13 +5,65 @@ const express = require('express');
 function createPlatformApiRouter(platformDb) {
     const router = express.Router();
 
+    const SESSION_COOKIE = 'ocop_v2_session';
+
+    function parseCookie(req, name) {
+        const raw = String(req.headers.cookie || '');
+        for (const part of raw.split(';')) {
+            const idx = part.indexOf('=');
+            if (idx < 1) continue;
+            if (part.slice(0, idx).trim() === name) {
+                return decodeURIComponent(part.slice(idx + 1).trim());
+            }
+        }
+        return '';
+    }
+
+    function setSessionCookie(req, res, token) {
+        const isHttps = req.secure || String(req.headers['x-forwarded-proto'] || '').includes('https');
+        const isCrossSite = Boolean(req.headers.origin && req.headers.origin !== `${req.protocol}://${req.get('host')}`);
+        const sameSite = isCrossSite && isHttps ? 'None' : 'Lax';
+        const parts = [
+            `${SESSION_COOKIE}=${encodeURIComponent(token)}`,
+            'Path=/api/v2',
+            'HttpOnly',
+            `SameSite=${sameSite}`,
+            'Max-Age=604800'
+        ];
+        if (isHttps) parts.push('Secure');
+        res.setHeader('Set-Cookie', parts.join('; '));
+    }
+
+    function clearSessionCookie(req, res) {
+        const isHttps = req.secure || String(req.headers['x-forwarded-proto'] || '').includes('https');
+        const isCrossSite = Boolean(req.headers.origin && req.headers.origin !== `${req.protocol}://${req.get('host')}`);
+        const sameSite = isCrossSite && isHttps ? 'None' : 'Lax';
+        const parts = [
+            `${SESSION_COOKIE}=`,
+            'Path=/api/v2',
+            'HttpOnly',
+            `SameSite=${sameSite}`,
+            'Max-Age=0'
+        ];
+        if (isHttps) parts.push('Secure');
+        res.setHeader('Set-Cookie', parts.join('; '));
+    }
+
     function extractBearer(req) {
         const header = String(req.headers.authorization || '');
         return header.startsWith('Bearer ') ? header.slice(7).trim() : '';
     }
 
     function requireAuth(req, res, next) {
-        const token = extractBearer(req);
+        const bearerToken = extractBearer(req);
+        const cookieToken = !bearerToken ? parseCookie(req, SESSION_COOKIE) : '';
+        const token = bearerToken || cookieToken;
+        // CSRF defense: cookie-authenticated state-changing requests must include X-OCOP-CSRF header
+        if (cookieToken && !bearerToken && ['POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method)) {
+            if (String(req.headers['x-ocop-csrf'] || '') !== '1') {
+                return res.status(403).json({ error: 'Thiếu xác thực CSRF hợp lệ.' });
+            }
+        }
         const actor = platformDb.authenticateSession(token);
         if (!actor) return res.status(401).json({ error: 'Vui lòng đăng nhập bằng phiên hợp lệ.' });
         req.actor = actor;
@@ -23,6 +75,7 @@ function createPlatformApiRouter(platformDb) {
     router.post('/auth/register', (req, res, next) => {
         try {
             const result = platformDb.registerCustomer(req.body || {});
+            if (result.token) setSessionCookie(req, res, result.token);
             res.status(201).json(result);
         } catch (err) { next(err); }
     });
@@ -34,12 +87,14 @@ function createPlatformApiRouter(platformDb) {
                 ipAddress: req.ip,
                 userAgent: req.get('user-agent') || null
             });
+            if (result.token) setSessionCookie(req, res, result.token);
             res.json(result);
         } catch (err) { next(err); }
     });
 
     router.post('/auth/logout', requireAuth, (req, res) => {
         platformDb.logout(req.sessionToken);
+        clearSessionCookie(req, res);
         res.json({ loggedOut: true });
     });
 
@@ -53,6 +108,7 @@ function createPlatformApiRouter(platformDb) {
 
     router.post('/auth/sessions/revoke-all', requireAuth, (req, res) => {
         platformDb.revokeAllUserSessions(req.actor.userId);
+        clearSessionCookie(req, res);
         res.json({ revokedAll: true });
     });
 

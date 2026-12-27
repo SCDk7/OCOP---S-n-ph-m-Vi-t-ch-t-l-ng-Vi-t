@@ -88,6 +88,51 @@ function hashToken(token) {
     return crypto.createHash('sha256').update(String(token || '')).digest('hex');
 }
 
+// RFC 6238 TOTP (HMAC-SHA1, 6 digits, 30s period) for Super Admin MFA
+function generateTotp(hexSecret, timestampMs = Date.now()) {
+    const key = Buffer.from(String(hexSecret || ''), 'hex');
+    const counter = Math.floor(timestampMs / 1000 / 30);
+    const buf = Buffer.alloc(8);
+    buf.writeUInt32BE(Math.floor(counter / 0x100000000), 0);
+    buf.writeUInt32BE(counter >>> 0, 4);
+    const hmac = crypto.createHmac('sha1', key).update(buf).digest();
+    const offset = hmac[hmac.length - 1] & 0x0f;
+    const code = (((hmac[offset] & 0x7f) << 24) |
+        ((hmac[offset + 1] & 0xff) << 16) |
+        ((hmac[offset + 2] & 0xff) << 8) |
+        (hmac[offset + 3] & 0xff)) % 1000000;
+    return String(code).padStart(6, '0');
+}
+
+function verifyTotp(hexSecret, rawCode, timestampMs = Date.now()) {
+    const clean = String(rawCode || '').replace(/\s+/g, '');
+    if (!/^\d{6}$/.test(clean)) return false;
+    const actualBuf = Buffer.from(clean, 'utf8');
+    for (const drift of [-1, 0, 1]) {
+        const expected = generateTotp(hexSecret, timestampMs + drift * 30000);
+        const expectedBuf = Buffer.from(expected, 'utf8');
+        if (actualBuf.length === expectedBuf.length && crypto.timingSafeEqual(actualBuf, expectedBuf)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function validateSafeMediaUrl(rawUrl, fieldName = 'src') {
+    const clean = String(rawUrl || '').trim();
+    if (!clean) fail(`Thiếu đường dẫn ${fieldName}.`, 400);
+    if (/^(?:javascript|data|vbscript|file):/i.test(clean)) {
+        fail(`Đường dẫn ${fieldName} không hợp lệ (giao thức không được phép).`, 400);
+    }
+    if (clean.includes('..') || clean.includes('\0') || /\.private-data/i.test(clean)) {
+        fail(`Đường dẫn ${fieldName} không được phép truy cập thư mục nội bộ.`, 400);
+    }
+    if (!/^(?:https:\/\/|\/?(?:assets|images|img|logos)\/)/i.test(clean)) {
+        fail(`Đường dẫn ${fieldName} phải là HTTPS hoặc đường dẫn media nội bộ hợp lệ.`, 400);
+    }
+    return clean;
+}
+
 function nowIso() {
     return new Date().toISOString();
 }
@@ -95,8 +140,8 @@ function nowIso() {
 function createOcopPlatformDb(options = {}) {
     const dbFile = path.resolve(options.databaseFile || path.join(__dirname, '..', '.private-data', 'commerce.sqlite'));
     fs.mkdirSync(path.dirname(dbFile), { recursive: true, mode: 0o700 });
-    const db = new DatabaseSync(dbFile, { timeout: 3000 });
-    db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+    const db = new DatabaseSync(dbFile, { timeout: 5000 });
+    db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;');
     db.exec(fs.readFileSync(SCHEMA_PATH, 'utf8'));
 
     const loginAttempts = new Map();
@@ -300,9 +345,10 @@ function createOcopPlatformDb(options = {}) {
 
         let mfaVerified = false;
         if (user.mfa_enabled) {
-            if (!mfaCode || String(mfaCode).trim() !== String(user.mfa_secret_encrypted)) {
+            const validTotp = verifyTotp(user.mfa_secret_encrypted, mfaCode);
+            if (!validTotp) {
                 recordSecurityEvent(user.id, 'MFA_FAILED', 'warning', { email: normEmail }, ipAddress);
-                fail('Yêu cầu mã MFA hợp lệ cho tài khoản quản trị.', 401);
+                fail('Yêu cầu mã TOTP MFA 6 chữ số hợp lệ cho tài khoản quản trị.', 401);
             }
             mfaVerified = true;
         }
@@ -679,6 +725,8 @@ function createOcopPlatformDb(options = {}) {
             if (!product.seller_org_id) fail('Bạn không có quyền quản lý media cho sản phẩm này.', 403);
             requireSellerOrgAccess(actor, product.seller_org_id);
         }
+        const safeSrc = validateSafeMediaUrl(payload.src, 'src');
+        const safePoster = payload.poster ? validateSafeMediaUrl(payload.poster, 'poster') : null;
         const mediaId = crypto.randomUUID();
         const ts = nowIso();
         db.prepare(`
@@ -687,8 +735,8 @@ function createOcopPlatformDb(options = {}) {
         `).run(
             mediaId, product.id,
             payload.media_type === 'video' ? 'video' : 'image',
-            String(payload.src || '').trim(),
-            payload.poster || null,
+            safeSrc,
+            safePoster,
             payload.alt_text || '',
             payload.caption || '',
             payload.media_kind || 'product',
@@ -1083,4 +1131,4 @@ function createOcopPlatformDb(options = {}) {
     };
 }
 
-module.exports = { createOcopPlatformDb, ROLES_SEED, PERMISSIONS_SEED, ROLE_PERMISSION_MAP };
+module.exports = { createOcopPlatformDb, hashPassword, generateTotp, verifyTotp, ROLES_SEED, PERMISSIONS_SEED, ROLE_PERMISSION_MAP };

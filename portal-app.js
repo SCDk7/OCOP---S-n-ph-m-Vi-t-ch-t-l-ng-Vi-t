@@ -138,7 +138,7 @@
                 <span class="portal-nav-label">${esc(item.label)}</span>
             </button>`;
         }).join('') + `<div style="margin-top:auto;padding-top:0.75rem;border-top:1px solid rgba(255,255,255,0.14);">
-            <a href="/" class="portal-nav-btn"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span class="portal-nav-label">Về trang chủ OCOP</span></a>
+            <a href="index.html" class="portal-nav-btn"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span class="portal-nav-label">Về trang chủ OCOP</span></a>
         </div>`;
     }
 
@@ -234,7 +234,7 @@
                 <div style="color:var(--ocop-muted);margin:0.3rem 0;">Nhận hàng: ${esc(o.recipient_name)} — ${esc(o.shipping_address)}, ${esc(o.province_code)}</div>
                 <div>${(o.items || []).map(i => `• ${esc(i.product_name_snapshot)} × ${i.quantity} (${money(i.unit_price_snapshot)})`).join('<br>')}</div>
                 <div style="margin-top:0.4rem;font-weight:800;color:var(--ocop-green);">Tổng cộng: ${money(o.total_amount)}</div>
-            </div>`).join('') || '<p style="font-size:0.84rem;color:var(--ocop-muted);">Bạn chưa có đơn hàng nào trên hệ thống v2. <a href="/">Khám phá 252 đặc sản OCOP</a>.</p>'}
+            </div>`).join('') || '<p style="font-size:0.84rem;color:var(--ocop-muted);">Bạn chưa có đơn hàng nào trên hệ thống v2. <a href="index.html">Khám phá 252 đặc sản OCOP</a>.</p>'}
         </div>
         <div class="portal-card">
             <h2 style="margin:0 0 0.75rem;color:var(--ocop-green);font-size:1.05rem;">Gửi đánh giá sản phẩm</h2>
@@ -629,14 +629,12 @@
     });
 
     async function init() {
-        if (api.getToken()) {
-            try {
-                state.user = (await api.me()).user;
-                loadSectionData(isAnyAdmin() ? 'admin-overview' : 'customer-profile');
-                return;
-            } catch {
-                api.clearToken();
-            }
+        try {
+            state.user = (await api.me()).user;
+            loadSectionData(isAnyAdmin() ? 'admin-overview' : 'customer-profile');
+            return;
+        } catch {
+            api.clearToken();
         }
         render();
     }

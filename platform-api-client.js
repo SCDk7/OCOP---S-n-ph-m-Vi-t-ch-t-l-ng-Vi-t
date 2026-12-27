@@ -33,9 +33,21 @@
         setToken('');
     }
 
+    function resolveApiBase() {
+        const metaBase = (typeof document !== 'undefined' && document.querySelector('meta[name="ocop-api-base"]')?.content.trim()) || '';
+        if (metaBase) return metaBase.replace(/\/+$/, '');
+        if (typeof location !== 'undefined') {
+            if (location.hostname.endsWith('.github.io')) return 'https://ocop-sales-copilot.onrender.com';
+            if ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port && location.port !== '3000') {
+                return 'http://127.0.0.1:3000';
+            }
+        }
+        return '';
+    }
+
     function apiUrl(path, query) {
-        const base = (typeof document !== 'undefined' && document.querySelector('meta[name="ocop-api-base"]')?.content.trim()) || '';
-        let url = base ? base.replace(/\/+$/, '') + path : path;
+        const base = resolveApiBase();
+        let url = base ? base + path : path;
         if (query && typeof query === 'object') {
             const params = new URLSearchParams();
             for (const [k, v] of Object.entries(query)) {
@@ -48,7 +60,7 @@
     }
 
     async function request(method, path, { body, query, retry = method === 'GET' ? 1 : 0 } = {}) {
-        const headers = { Accept: 'application/json' };
+        const headers = { Accept: 'application/json', 'X-OCOP-CSRF': '1' };
         const token = getToken();
         if (token) headers.Authorization = 'Bearer ' + token;
         if (body !== undefined) headers['Content-Type'] = 'application/json';
@@ -59,6 +71,7 @@
                 const res = await fetch(apiUrl(path, query), {
                     method,
                     headers,
+                    credentials: 'include',
                     body: body !== undefined ? JSON.stringify(body) : undefined
                 });
                 const data = await res.json().catch(() => ({}));

@@ -8,7 +8,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const express = require('express');
 
-const { createOcopPlatformDb } = require('./ocop-platform-db');
+const { createOcopPlatformDb, generateTotp } = require('./ocop-platform-db');
 const { createPlatformApiRouter } = require('./platform-api-router');
 const dongNaiCertified = require('../data/dong-nai-ocop-certified');
 
@@ -128,16 +128,23 @@ test('Phase 2 HTTP API: Customer Portal, Seller Center, Admin RBAC & Session Lif
         const custAudit = await apiJson(baseUrl, '/admin/audit-logs', { token: custToken });
         assert.equal(custAudit.status, 403);
 
-        // 3. Super Admin MFA enforcement & role assignment
+        // 3. Super Admin RFC 6238 TOTP MFA enforcement & role assignment
         const saNoMfa = await apiJson(baseUrl, '/auth/login', {
             method: 'POST',
             body: { email: 'sa@ocop.vn', password: 'SuperAdminPassword!2026' }
         });
         assert.ok(saNoMfa.status === 401 || saNoMfa.status === 403);
 
-        const saLogin = await apiJson(baseUrl, '/auth/login', {
+        // Static raw secret must also be rejected (real 6-digit TOTP required)
+        const saStaticSecret = await apiJson(baseUrl, '/auth/login', {
             method: 'POST',
             body: { email: 'sa@ocop.vn', password: 'SuperAdminPassword!2026', mfaCode: saBoot.mfaSecret }
+        });
+        assert.equal(saStaticSecret.status, 401);
+
+        const saLogin = await apiJson(baseUrl, '/auth/login', {
+            method: 'POST',
+            body: { email: 'sa@ocop.vn', password: 'SuperAdminPassword!2026', mfaCode: generateTotp(saBoot.mfaSecret) }
         });
         assert.equal(saLogin.status, 200);
         const saToken = saLogin.data.token;
@@ -231,6 +238,48 @@ test('Phase 2 HTTP API: Customer Portal, Seller Center, Admin RBAC & Session Lif
             body: { media_type: 'image', src: 'assets/products/test/main.webp', alt_text: 'Ảnh chính trà' }
         });
         assert.equal(mediaRes.status, 201);
+
+        // Media URL XSS & path traversal must be rejected
+        const xssMedia = await apiJson(baseUrl, `/products/${newProdId}/media`, {
+            method: 'POST',
+            token: custToken,
+            body: { media_type: 'image', src: 'javascript:alert(1)' }
+        });
+        assert.equal(xssMedia.status, 400);
+        const traversalMedia = await apiJson(baseUrl, `/products/${newProdId}/media`, {
+            method: 'POST',
+            token: custToken,
+            body: { media_type: 'image', src: '../.private-data/commerce.sqlite' }
+        });
+        assert.equal(traversalMedia.status, 400);
+
+        // HttpOnly Cookie + CSRF defense test
+        const cookieLoginRaw = await fetch(`${baseUrl}/auth/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: 'khach@ocop.vn', password: 'CustomerPass123!' })
+        });
+        const setCookie = cookieLoginRaw.headers.get('set-cookie') || '';
+        assert.ok(setCookie.includes('ocop_v2_session='), 'Login must set HttpOnly session cookie');
+        assert.ok(setCookie.includes('HttpOnly'), 'Session cookie must be HttpOnly');
+        const cookiePair = setCookie.split(';')[0];
+
+        const cookieMe = await fetch(`${baseUrl}/auth/me`, { headers: { Cookie: cookiePair } });
+        assert.equal(cookieMe.status, 200, 'HttpOnly cookie must authenticate GET /auth/me');
+
+        const csrfBlocked = await fetch(`${baseUrl}/customer/profile`, {
+            method: 'PATCH',
+            headers: { Cookie: cookiePair, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ display_name: 'CSRF Attempt' })
+        });
+        assert.equal(csrfBlocked.status, 403, 'Cookie-authenticated PATCH without X-OCOP-CSRF must be blocked');
+
+        const csrfAllowed = await fetch(`${baseUrl}/customer/profile`, {
+            method: 'PATCH',
+            headers: { Cookie: cookiePair, 'Content-Type': 'application/json', 'X-OCOP-CSRF': '1' },
+            body: JSON.stringify({ display_name: 'Trần Anh Tuấn' })
+        });
+        assert.equal(csrfAllowed.status, 200, 'Cookie-authenticated PATCH with X-OCOP-CSRF: 1 must succeed');
 
         // 5. Cross-seller isolation
         const seller2Reg = await apiJson(baseUrl, '/auth/register', {
