@@ -47,6 +47,15 @@ function createPlatformApiRouter(platformDb) {
         res.json({ user: req.actor });
     });
 
+    router.get('/auth/sessions', requireAuth, (req, res, next) => {
+        try { res.json({ sessions: platformDb.listMySessions(req.actor) }); } catch (err) { next(err); }
+    });
+
+    router.post('/auth/sessions/revoke-all', requireAuth, (req, res) => {
+        platformDb.revokeAllUserSessions(req.actor.userId);
+        res.json({ revokedAll: true });
+    });
+
     router.post('/auth/password-reset/request', (req, res, next) => {
         try {
             const out = platformDb.requestPasswordReset(req.body?.email);
@@ -66,11 +75,23 @@ function createPlatformApiRouter(platformDb) {
         try { res.json(platformDb.getCustomerProfile(req.actor)); } catch (err) { next(err); }
     });
 
+    router.patch('/customer/profile', requireAuth, (req, res, next) => {
+        try { res.json(platformDb.updateCustomerProfile(req.actor, req.body || {})); } catch (err) { next(err); }
+    });
+
     router.post('/customer/addresses', requireAuth, (req, res, next) => {
         try { res.status(201).json({ address: platformDb.upsertCustomerAddress(req.actor, req.body || {}) }); } catch (err) { next(err); }
     });
 
+    router.get('/orders/mine', requireAuth, (req, res, next) => {
+        try { res.json(platformDb.listMyOrders(req.actor, req.query)); } catch (err) { next(err); }
+    });
+
     // 3 & 4. Seller registration & dashboard
+    router.get('/sellers/mine', requireAuth, (req, res, next) => {
+        try { res.json({ organizations: platformDb.listMySellerOrganizations(req.actor) }); } catch (err) { next(err); }
+    });
+
     router.post('/sellers/register', requireAuth, (req, res, next) => {
         try { res.status(201).json({ organization: platformDb.registerSellerOrganization(req.actor, req.body || {}) }); } catch (err) { next(err); }
     });
@@ -86,6 +107,10 @@ function createPlatformApiRouter(platformDb) {
     // 5 & 6. Seller product & media management
     router.post('/sellers/:orgId/products', requireAuth, (req, res, next) => {
         try { res.status(201).json({ product: platformDb.createSellerProduct(req.actor, req.params.orgId, req.body || {}) }); } catch (err) { next(err); }
+    });
+
+    router.patch('/sellers/:orgId/products/:productId', requireAuth, (req, res, next) => {
+        try { res.json({ product: platformDb.updateSellerProduct(req.actor, req.params.orgId, req.params.productId, req.body || {}) }); } catch (err) { next(err); }
     });
 
     router.post('/products/:productId/media', requireAuth, (req, res, next) => {
@@ -118,7 +143,31 @@ function createPlatformApiRouter(platformDb) {
         try { res.json({ review: platformDb.moderateReview(req.actor, req.params.reviewId, req.body || {}) }); } catch (err) { next(err); }
     });
 
-    // 11 & 12. Admin audit logs & Analytics
+    // 11 & 12. Admin management, Audit logs & Analytics
+    router.get('/admin/sellers', requireAuth, (req, res, next) => {
+        try { res.json(platformDb.listAdminSellers(req.actor, req.query)); } catch (err) { next(err); }
+    });
+
+    router.get('/admin/products', requireAuth, (req, res, next) => {
+        try { res.json(platformDb.listAdminProducts(req.actor, req.query)); } catch (err) { next(err); }
+    });
+
+    router.get('/admin/certifications', requireAuth, (req, res, next) => {
+        try { res.json(platformDb.listAdminCertifications(req.actor, req.query)); } catch (err) { next(err); }
+    });
+
+    router.get('/admin/orders', requireAuth, (req, res, next) => {
+        try { res.json(platformDb.listAdminOrders(req.actor, req.query)); } catch (err) { next(err); }
+    });
+
+    router.get('/admin/users', requireAuth, (req, res, next) => {
+        try { res.json(platformDb.listAdminUsers(req.actor, req.query)); } catch (err) { next(err); }
+    });
+
+    router.post('/admin/users/:userId/roles', requireAuth, (req, res, next) => {
+        try { res.json(platformDb.adminAssignUserRole(req.actor, req.params.userId, req.body || {})); } catch (err) { next(err); }
+    });
+
     router.get('/admin/audit-logs', requireAuth, (req, res, next) => {
         try { res.json({ logs: platformDb.listAuditLogs(req.actor, req.query.limit) }); } catch (err) { next(err); }
     });

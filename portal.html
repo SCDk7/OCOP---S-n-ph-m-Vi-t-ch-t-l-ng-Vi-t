@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="ocop-api-base" content="">
+  <title>Cổng OCOP Sales Toàn Quốc — Khách hàng, Người bán &amp; Quản trị</title>
+  <link rel="icon" type="image/svg+xml" href="assets/ocop-logo.svg">
+  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css?v=5a4d854df191">
+  <link rel="stylesheet" href="assets/vendor/fonts/jakarta.css?v=c9e3631b1193">
+  <link rel="stylesheet" href="portal.css?v=94fa714d2ff6">
+</head>
+<body>
+  <div id="portal-shell" class="portal-shell">
+    <aside class="portal-sidebar" aria-label="Điều hướng cổng OCOP">
+      <div class="portal-brand">
+        <a href="/" class="portal-brand-link">
+          <img src="assets/ocop-logo.svg" width="32" height="32" alt="OCOP">
+          <span class="portal-brand-text">OCOP PORTAL</span>
+        </a>
+        <button type="button" class="portal-collapse-btn" onclick="OcopPortal.toggleSidebar()" aria-label="Thu gọn thanh bên" title="Thu gọn thanh bên">
+          <i class="fa-solid fa-bars" aria-hidden="true"></i>
+        </button>
+      </div>
+      <nav id="portal-nav" style="display:flex;flex-direction:column;gap:0.25rem;flex:1;"></nav>
+    </aside>
+
+    <div class="portal-main">
+      <header class="portal-topbar">
+        <div>
+          <strong style="color:var(--ocop-green);font-size:1rem;">OCOP Sales Việt Nam — Cổng Tài khoản, Người bán &amp; Quản trị</strong>
+          <div style="font-size:0.75rem;color:var(--ocop-muted);">Kết nối trực tiếp API `/api/v2/*` &amp; phân quyền RBAC trên máy chủ</div>
+        </div>
+        <div id="portal-topbar-user"></div>
+      </header>
+      <main id="portal-content" class="portal-content"></main>
+    </div>
+  </div>
+
+  <script src="platform-api-client.js?v=fe8b578f1547"></script>
+  <script src="portal-app.js?v=32ed978976ae"></script>
+</body>
+</html>

@@ -522,13 +522,102 @@ function createOcopPlatformDb(options = {}) {
         return db.prepare('SELECT * FROM seller_stores WHERE id = ?').get(storeId);
     }
 
+    function updateCustomerProfile(actor, payload = {}) {
+        requirePermission(actor, 'customer:self');
+        const displayName = payload.display_name !== undefined ? String(payload.display_name || '').trim().slice(0, 120) : null;
+        const preferredProvince = payload.preferred_province_code !== undefined ? String(payload.preferred_province_code || '').trim().slice(0, 80) : null;
+        const ts = nowIso();
+        db.prepare(`
+            UPDATE customer_profiles
+            SET display_name = COALESCE(NULLIF(?, ''), display_name),
+                preferred_province_code = COALESCE(?, preferred_province_code),
+                updated_at = ?
+            WHERE user_id = ?
+        `).run(displayName, preferredProvince, ts, actor.userId);
+        return getCustomerProfile(actor);
+    }
+
+    function listMySessions(actor) {
+        if (!actor || !actor.userId) fail('Vui lòng đăng nhập.', 401);
+        return db.prepare(`
+            SELECT id, user_agent AS userAgent, ip_address AS ipAddress, mfa_verified AS mfaVerified, expires_at AS expiresAt, revoked_at AS revokedAt, created_at AS createdAt
+            FROM user_sessions WHERE user_id = ? ORDER BY created_at DESC LIMIT 20
+        `).all(actor.userId).map(s => ({ ...s, isCurrent: s.id === actor.sessionId }));
+    }
+
+    function listMyOrders(actor, { page = 1, pageSize = 20 } = {}) {
+        requirePermission(actor, 'customer:self');
+        const limit = Math.min(50, Math.max(1, Number(pageSize) || 20));
+        const offset = (Math.max(1, Number(page) || 1) - 1) * limit;
+        const total = db.prepare('SELECT COUNT(*) AS c FROM orders WHERE customer_user_id = ?').get(actor.userId).c;
+        const rows = db.prepare('SELECT * FROM orders WHERE customer_user_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?').all(actor.userId, limit, offset);
+        const itemsStmt = db.prepare('SELECT * FROM order_items WHERE order_id = ?');
+        const histStmt = db.prepare('SELECT * FROM order_status_history WHERE order_id = ? ORDER BY created_at ASC');
+        const orders = rows.map(o => ({ ...o, items: itemsStmt.all(o.id), history: histStmt.all(o.id) }));
+        return { orders, total, page: Math.max(1, Number(page) || 1), pageSize: limit };
+    }
+
+    function listMySellerOrganizations(actor) {
+        if (!actor || !actor.userId) fail('Vui lòng đăng nhập.', 401);
+        return db.prepare(`
+            SELECT o.*, m.member_role AS memberRole, m.status AS memberStatus
+            FROM seller_members m
+            JOIN seller_organizations o ON o.id = m.seller_org_id
+            WHERE m.user_id = ? AND m.status = 'active'
+            ORDER BY o.created_at DESC
+        `).all(actor.userId);
+    }
+
+    function updateSellerProduct(actor, sellerOrgId, productId, payload = {}) {
+        requireSellerOrgAccess(actor, sellerOrgId);
+        const prod = db.prepare('SELECT * FROM products WHERE id = ? AND seller_org_id = ?').get(Number(productId), sellerOrgId);
+        if (!prod) fail('Không tìm thấy sản phẩm thuộc tổ chức của bạn.', 404);
+        const ts = nowIso();
+        const nextName = payload.name !== undefined ? String(payload.name).trim() : prod.name;
+        const nextPrice = payload.price !== undefined ? Number(payload.price) : prod.price;
+        if (!nextName || !Number.isFinite(nextPrice) || nextPrice <= 0) fail('Tên hoặc giá sản phẩm không hợp lệ.', 400);
+        db.exec('BEGIN IMMEDIATE');
+        try {
+            db.prepare(`
+                UPDATE products
+                SET name = ?, price = ?, packaging = COALESCE(?, packaging), description = COALESCE(?, description), updated_at = ?
+                WHERE id = ? AND seller_org_id = ?
+            `).run(nextName, nextPrice, payload.packaging ?? null, payload.description ?? null, ts, prod.id, sellerOrgId);
+            if (payload.stock_quantity !== undefined) {
+                const stock = Number(payload.stock_quantity);
+                if (!Number.isInteger(stock) || stock < 0) fail('Số lượng tồn kho không hợp lệ.', 400);
+                db.prepare(`
+                    INSERT INTO product_inventory(product_id, stock_quantity, reserved_quantity, updated_by, updated_at)
+                    VALUES (?, ?, 0, ?, ?)
+                    ON CONFLICT(product_id) DO UPDATE SET stock_quantity = excluded.stock_quantity, updated_by = excluded.updated_by, updated_at = excluded.updated_at
+                `).run(prod.id, stock, actor.userId, ts);
+            }
+            db.exec('COMMIT');
+        } catch (err) {
+            db.exec('ROLLBACK');
+            throw err;
+        }
+        return db.prepare(`
+            SELECT p.*, inv.stock_quantity AS stockQuantity
+            FROM products p LEFT JOIN product_inventory inv ON inv.product_id = p.id
+            WHERE p.id = ?
+        `).get(prod.id);
+    }
+
     function getSellerDashboard(actor, sellerOrgId) {
         requireSellerOrgAccess(actor, sellerOrgId);
         const organization = db.prepare('SELECT * FROM seller_organizations WHERE id = ?').get(sellerOrgId);
         const stores = db.prepare('SELECT * FROM seller_stores WHERE seller_org_id = ?').all(sellerOrgId);
-        const products = db.prepare('SELECT * FROM products WHERE seller_org_id = ?').all(sellerOrgId);
+        const products = db.prepare(`
+            SELECT p.*, inv.stock_quantity AS stockQuantity
+            FROM products p LEFT JOIN product_inventory inv ON inv.product_id = p.id
+            WHERE p.seller_org_id = ? ORDER BY p.updated_at DESC
+        `).all(sellerOrgId);
         const orders = db.prepare('SELECT * FROM orders WHERE seller_org_id = ? ORDER BY created_at DESC').all(sellerOrgId);
-        return { organization, stores, products, orders };
+        const confirmedRevenue = orders
+            .filter(o => ['confirmed', 'shipped', 'completed'].includes(o.order_status))
+            .reduce((sum, o) => sum + Number(o.total_amount || 0), 0);
+        return { organization, stores, products, orders, metrics: { totalStores: stores.length, totalProducts: products.length, totalOrders: orders.length, confirmedRevenue } };
     }
 
     // F. Products, Media & Certifications
@@ -736,6 +825,92 @@ function createOcopPlatformDb(options = {}) {
         return db.prepare('SELECT * FROM product_reviews WHERE id = ?').get(reviewId);
     }
 
+    function listAdminSellers(actor, { search = '', status = 'all', page = 1, pageSize = 20 } = {}) {
+        if (!hasPermission(actor?.userId, 'seller:moderate') && !hasPermission(actor?.userId, 'analytics:read')) {
+            fail('Bạn không có quyền xem danh sách tổ chức bán hàng.', 403);
+        }
+        const limit = Math.min(50, Math.max(1, Number(pageSize) || 20));
+        const offset = (Math.max(1, Number(page) || 1) - 1) * limit;
+        const q = '%' + String(search || '').trim() + '%';
+        const where = [];
+        const params = [];
+        if (status && status !== 'all') { where.push('verification_status = ?'); params.push(status); }
+        if (search && String(search).trim()) { where.push('(organization_name LIKE ? OR seller_code LIKE ? OR province_code LIKE ?)'); params.push(q, q, q); }
+        const clause = where.length ? 'WHERE ' + where.join(' AND ') : '';
+        const total = db.prepare(`SELECT COUNT(*) AS c FROM seller_organizations ${clause}`).get(...params).c;
+        const sellers = db.prepare(`SELECT * FROM seller_organizations ${clause} ORDER BY created_at DESC LIMIT ? OFFSET ?`).all(...params, limit, offset);
+        return { sellers, total, page: Math.max(1, Number(page) || 1), pageSize: limit };
+    }
+
+    function listAdminProducts(actor, { search = '', province = '', status = 'all', page = 1, pageSize = 25 } = {}) {
+        if (!hasPermission(actor?.userId, 'product:moderate') && !hasPermission(actor?.userId, 'analytics:read') && !hasPermission(actor?.userId, 'media:manage_all')) {
+            fail('Bạn không có quyền xem quản trị sản phẩm.', 403);
+        }
+        const limit = Math.min(100, Math.max(1, Number(pageSize) || 25));
+        const offset = (Math.max(1, Number(page) || 1) - 1) * limit;
+        const where = [];
+        const params = [];
+        if (status && status !== 'all') { where.push('publication_status = ?'); params.push(status); }
+        if (province && String(province).trim()) { where.push('province_name LIKE ?'); params.push('%' + String(province).trim() + '%'); }
+        if (search && String(search).trim()) {
+            const q = '%' + String(search).trim() + '%';
+            where.push('(name LIKE ? OR product_code LIKE ? OR province_name LIKE ?)');
+            params.push(q, q, q);
+        }
+        const clause = where.length ? 'WHERE ' + where.join(' AND ') : '';
+        const total = db.prepare(`SELECT COUNT(*) AS c FROM products ${clause}`).get(...params).c;
+        const products = db.prepare(`SELECT * FROM products ${clause} ORDER BY id ASC LIMIT ? OFFSET ?`).all(...params, limit, offset);
+        return { products, total, page: Math.max(1, Number(page) || 1), pageSize: limit };
+    }
+
+    function listAdminCertifications(actor, { search = '', page = 1, pageSize = 30 } = {}) {
+        if (!hasPermission(actor?.userId, 'certification:verify') && !hasPermission(actor?.userId, 'analytics:read')) {
+            fail('Bạn không có quyền xem danh sách chứng nhận OCOP.', 403);
+        }
+        const limit = Math.min(100, Math.max(1, Number(pageSize) || 30));
+        const offset = (Math.max(1, Number(page) || 1) - 1) * limit;
+        const where = search && String(search).trim() ? 'WHERE product_name_record LIKE ? OR producer_name LIKE ? OR province_code LIKE ?' : '';
+        const q = '%' + String(search || '').trim() + '%';
+        const params = where ? [q, q, q] : [];
+        const total = db.prepare(`SELECT COUNT(*) AS c FROM product_certifications ${where}`).get(...params).c;
+        const certifications = db.prepare(`SELECT * FROM product_certifications ${where} ORDER BY created_at DESC LIMIT ? OFFSET ?`).all(...params, limit, offset);
+        return { certifications, total, page: Math.max(1, Number(page) || 1), pageSize: limit };
+    }
+
+    function listAdminOrders(actor, { status = 'all', page = 1, pageSize = 25 } = {}) {
+        if (!hasPermission(actor?.userId, 'support:orders_read') && !hasPermission(actor?.userId, 'analytics:read')) {
+            fail('Bạn không có quyền xem danh sách đơn hàng.', 403);
+        }
+        const limit = Math.min(100, Math.max(1, Number(pageSize) || 25));
+        const offset = (Math.max(1, Number(page) || 1) - 1) * limit;
+        const where = status && status !== 'all' ? 'WHERE order_status = ?' : '';
+        const params = where ? [status] : [];
+        const total = db.prepare(`SELECT COUNT(*) AS c FROM orders ${where}`).get(...params).c;
+        const orders = db.prepare(`SELECT * FROM orders ${where} ORDER BY created_at DESC LIMIT ? OFFSET ?`).all(...params, limit, offset);
+        return { orders, total, page: Math.max(1, Number(page) || 1), pageSize: limit };
+    }
+
+    function listAdminUsers(actor, { search = '', page = 1, pageSize = 25 } = {}) {
+        requirePermission(actor, 'admin:platform_all');
+        const limit = Math.min(100, Math.max(1, Number(pageSize) || 25));
+        const offset = (Math.max(1, Number(page) || 1) - 1) * limit;
+        const where = search && String(search).trim() ? 'WHERE deleted_at IS NULL AND email LIKE ?' : 'WHERE deleted_at IS NULL';
+        const params = search && String(search).trim() ? ['%' + String(search).trim() + '%'] : [];
+        const total = db.prepare(`SELECT COUNT(*) AS c FROM users ${where}`).get(...params).c;
+        const rows = db.prepare(`SELECT id, email, phone, account_status AS accountStatus, mfa_enabled AS mfaEnabled, last_login_at AS lastLoginAt, created_at AS createdAt FROM users ${where} ORDER BY created_at DESC LIMIT ? OFFSET ?`).all(...params, limit, offset);
+        const users = rows.map(u => ({ ...u, roles: getUserRoles(u.id) }));
+        return { users, total, page: Math.max(1, Number(page) || 1), pageSize: limit };
+    }
+
+    function adminAssignUserRole(actor, targetUserId, { roleCode, scopeType = 'platform', scopeId = null }) {
+        requirePermission(actor, 'admin:platform_all');
+        const user = db.prepare('SELECT id, email FROM users WHERE id = ? AND deleted_at IS NULL').get(targetUserId);
+        if (!user) fail('Không tìm thấy người dùng.', 404);
+        const roles = assignRole(targetUserId, roleCode, { scopeType, scopeId, grantedBy: actor.userId });
+        recordAudit(actor.userId, 'USER_ROLE_ASSIGNED', 'user', targetUserId, { roleCode, scopeType, scopeId });
+        return { userId: targetUserId, roles };
+    }
+
     function listAuditLogs(actor, limit = 50) {
         requirePermission(actor, 'audit:read');
         return db.prepare('SELECT * FROM admin_audit_logs ORDER BY created_at DESC LIMIT ?').all(Math.min(200, Math.max(1, Number(limit) || 50)));
@@ -743,13 +918,24 @@ function createOcopPlatformDb(options = {}) {
 
     function getAnalytics(actor) {
         requirePermission(actor, 'analytics:read');
+        const productsByProvince = db.prepare(`
+            SELECT province_name AS province, COUNT(*) AS count
+            FROM products
+            GROUP BY province_name
+            ORDER BY count DESC, province_name ASC
+            LIMIT 15
+        `).all();
+        const totalRevenue = db.prepare("SELECT COALESCE(SUM(total_amount), 0) AS total FROM orders WHERE order_status IN ('confirmed','shipped','completed')").get().total;
         return {
             totalProducts: db.prepare('SELECT COUNT(*) AS c FROM products').get().c,
             publishedProducts: db.prepare("SELECT COUNT(*) AS c FROM products WHERE publication_status = 'published'").get().c,
             totalUsers: db.prepare('SELECT COUNT(*) AS c FROM users WHERE deleted_at IS NULL').get().c,
             totalSellers: db.prepare('SELECT COUNT(*) AS c FROM seller_organizations').get().c,
+            pendingSellers: db.prepare("SELECT COUNT(*) AS c FROM seller_organizations WHERE verification_status = 'pending'").get().c,
             totalOrders: db.prepare('SELECT COUNT(*) AS c FROM orders').get().c,
-            localCertifiedRecords: db.prepare("SELECT COUNT(*) AS c FROM product_certifications WHERE verification_status = 'verified'").get().c
+            confirmedRevenue: totalRevenue,
+            localCertifiedRecords: db.prepare("SELECT COUNT(*) AS c FROM product_certifications WHERE verification_status = 'verified'").get().c,
+            productsByProvince
         };
     }
 
@@ -867,18 +1053,29 @@ function createOcopPlatformDb(options = {}) {
         confirmPasswordReset,
         bootstrapSuperAdmin,
         getCustomerProfile,
+        updateCustomerProfile,
         upsertCustomerAddress,
+        listMySessions,
+        listMyOrders,
+        listMySellerOrganizations,
         registerSellerOrganization,
         reviewSellerOrganization,
         createSellerStore,
         getSellerDashboard,
         createSellerProduct,
+        updateSellerProduct,
         moderateProduct,
         addProductMedia,
         verifyCertification,
         createOrder,
         createReview,
         moderateReview,
+        listAdminSellers,
+        listAdminProducts,
+        listAdminCertifications,
+        listAdminOrders,
+        listAdminUsers,
+        adminAssignUserRole,
         listAuditLogs,
         getAnalytics,
         migrateCatalogProducts,
