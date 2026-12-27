@@ -117,13 +117,8 @@
         }
     });
 
-    // Keep dropdown aligned below header on resize & close drawer when expanding to desktop
-    window.addEventListener('resize', () => {
-        updateNavHeight();
-        if (window.innerWidth >= 1200 && drawer && !drawer.hidden) {
-            setDrawerOpen(false, false);
-        }
-    }, { passive: true });
+    // Keep header height CSS variable updated on resize
+    window.addEventListener('resize', updateNavHeight, { passive: true });
 
     // Active section highlight
     function setActiveNav(key) {
