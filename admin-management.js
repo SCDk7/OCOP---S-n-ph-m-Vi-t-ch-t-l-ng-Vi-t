@@ -742,7 +742,10 @@
             { id: 'inventory', label: '📦 Tồn kho', count: totalProducts },
             { id: 'sales', label: '📈 Đã bán', count: totalSold }
         ];
-        if (isMaster) tabs.push({ id: 'certifications', label: '🏅 OCOP', count: certifiedOcop.records.length });
+        if (isMaster) {
+            tabs.push({ id: 'certifications', label: '🏅 OCOP', count: certifiedOcop.records.length });
+            tabs.push({ id: 'media', label: '🖼️ Media SP', count: totalProducts });
+        }
 
         let tabButtonsHtml = tabs.map(t => {
             const isActive = activeTab === t.id;
@@ -767,6 +770,10 @@
             contentHtml = renderSalesTabHtml(data.products, totalRevenue, totalSold, isMaster);
         } else if (activeTab === 'certifications' && isMaster) {
             contentHtml = renderCertifiedOcopTabHtml();
+        } else if (activeTab === 'media' && isMaster) {
+            contentHtml = (typeof window !== 'undefined' && window.OcopAdminMediaManager && typeof window.OcopAdminMediaManager.renderTabHtml === 'function')
+                ? window.OcopAdminMediaManager.renderTabHtml()
+                : '<p class="p-4 text-xs text-slate-500">Module quản lý media chưa được nạp.</p>';
         }
 
         modal.innerHTML = `

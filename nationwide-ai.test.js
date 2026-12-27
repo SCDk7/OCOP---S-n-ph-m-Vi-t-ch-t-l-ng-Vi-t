@@ -80,11 +80,53 @@ test('6. Consulting currently viewed product prioritizes that product and its pr
     assert.ok(reply.productIds.includes(hanoiProduct.id), 'Consultation must match the viewed product');
 });
 
-test('7. Budget query returns real catalog products within budget across Vietnam', () => {
-    const reply = catalogReply('Gợi ý sản phẩm OCOP dưới 500.000 đồng', PRODUCTS, 'vi', []);
-    assert.ok(reply.productIds.length > 0, 'Budget query must return products');
-    const matched = reply.productIds.map(id => PRODUCTS.find(p => p.id === id)).filter(Boolean);
+test('7. Budget query without location asks nationwide vs province (Case A), then returns nationwide items under 500k (Case B)', () => {
+    const first = catalogReply('Tôi muốn tìm sản phẩm dưới 500.000 đồng', PRODUCTS, 'vi', []);
+    assert.equal(first.locationPrompt, true, 'Must ask user to choose nationwide or province when location is unspecified');
+    assert.ok(first.message.includes('toàn quốc') && first.message.includes('tỉnh/thành'), 'Must ask nationwide vs province');
+    assert.ok(first.dynamic_chips.some(c => c.includes('Toàn quốc')));
+    assert.ok(first.dynamic_chips.some(c => c.includes('Chọn tỉnh/thành')));
+    assert.ok(!/chỉ tư vấn.*Đồng Nai/i.test(first.message), 'Must never default to Dong Nai');
+
+    const history = [
+        { role: 'user', text: 'Tôi muốn tìm sản phẩm dưới 500.000 đồng' },
+        { role: 'assistant', text: first.message }
+    ];
+    const second = catalogReply('Toàn quốc', PRODUCTS, 'vi', history);
+    assert.ok(second.productIds.length > 0, 'Choosing nationwide must return matching products under 500,000 VND');
+    const matched = second.productIds.map(id => PRODUCTS.find(p => p.id === id)).filter(Boolean);
     assert.ok(matched.every(p => p.price <= 500000), 'Every returned product must respect the 500,000 VND budget');
+});
+
+test('Case A: Unscoped product/gift queries ask nationwide vs province instead of defaulting to Dong Nai', () => {
+    for (const q of [
+        'Tôi muốn tư vấn sản phẩm',
+        'Có đặc sản OCOP nào ngon?',
+        'Gợi ý quà tặng cho tôi'
+    ]) {
+        const reply = catalogReply(q, PRODUCTS, 'vi', []);
+        assert.equal(reply.locationPrompt, true, `Query "${q}" must prompt for location choice`);
+        assert.ok(reply.message.includes('toàn quốc') && reply.message.includes('tỉnh/thành'), `Query "${q}" must ask nationwide vs province`);
+        assert.ok(reply.dynamic_chips.includes('🌏 Toàn quốc'));
+        assert.ok(reply.dynamic_chips.includes('📍 Chọn tỉnh/thành'));
+        assert.ok(reply.dynamic_chips.includes('🎁 Gợi ý đặc sản theo vùng miền'));
+        assert.ok(!/Đồng Nai/i.test(reply.message), `Query "${q}" must not default to Dong Nai`);
+    }
+});
+
+test('Case D & E: Explicit province (Huế) works directly and switching Dong Nai -> Hanoi clears Dong Nai filter', () => {
+    const hueReply = catalogReply('Tìm đặc sản Huế', PRODUCTS, 'vi', []);
+    assert.ok(!hueReply.locationPrompt, 'Explicit province must not ask to choose province again');
+    assert.ok(!/chỉ tư vấn.*Đồng Nai/i.test(hueReply.message), 'Must not default to Dong Nai');
+
+    const history = [
+        { role: 'user', text: 'Đặc sản OCOP Đồng Nai' },
+        { role: 'assistant', text: 'Dạ, anh/chị tham khảo sản phẩm Đồng Nai.' }
+    ];
+    const hanoiReply = catalogReply('Tìm sản phẩm Hà Nội', PRODUCTS, 'vi', history);
+    assert.ok(hanoiReply.productIds.length > 0, 'Switching to Hanoi must return Hanoi products');
+    const matched = hanoiReply.productIds.map(id => PRODUCTS.find(p => p.id === id)).filter(Boolean);
+    assert.ok(matched.every(p => registry.productBelongsToProvince(p, 'Hà Nội')), 'After switching to Hanoi, must not return Dong Nai products');
 });
 
 test('8. Store lookup uses approved nationwide directory without fabricating addresses', () => {

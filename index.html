@@ -88,16 +88,16 @@
          console.error('Province registry could not be loaded:', error);
      });
  </script>
- <script src="ai-shopping.js?v=9f7eeb9e54ab"></script>
+ <script src="ai-shopping.js?v=aef67185dcc5"></script>
 <script src="ai-web-research.js?v=18d72c462cdb"></script>
 <script src="ocop-assistant-profile.js?v=a1c996a07e14"></script>
 <script src="catalog-facts.js?v=097ae56b7ac5"></script>
 <script src="customer-question-guide.js?v=a1d42cd1443a"></script>
 <script src="product-consultant.js?v=68220bb323fd"></script>
-<script src="ai-scenarios.js?v=50302f546ff1"></script>
+<script src="ai-scenarios.js?v=81847e81d084"></script>
 <script src="product-locations.js?v=2d164b8c86cc"></script>
 <script src="ai-request-analysis.js?v=073d26cd533e"></script>
-<script src="chat-fallback.js?v=2918e1e8a059"></script>
+<script src="chat-fallback.js?v=5423639024d0"></script>
 <script src="client-image-match.js?v=c389f5aee247"></script>
  <script src="chat-language.js?v=832cd735312d"></script>
  <link rel="stylesheet" href="assets/tailwind.css?v=0566208811d9">
@@ -108,7 +108,7 @@
  <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css?v=a78371028241">
  <!-- Project Stylesheets -->
  <link rel="stylesheet" href="style.css?v=8aec987c157e">
-    <link rel="stylesheet" href="skytech-complete.css?v=b4fd2fb03087">
+    <link rel="stylesheet" href="skytech-complete.css?v=c27b5ac92ff3">
  <!-- <link rel="stylesheet" href="styledangcap.css"> -->
  <!-- <link rel="stylesheet" href="SuaLoiKoClick.css"> -->
     <style id="marketplace-compat-rules">
@@ -6085,6 +6085,15 @@
                 toggleAdminSupport();
                 return;
             }
+            if (/chọn tỉnh\/thành|choose province/i.test(promptText)) {
+                if (typeof openAIChat === 'function') openAIChat();
+                if (typeof window.openChatProvincePicker === 'function') window.openChatProvincePicker();
+                return;
+            }
+            if (/^🌏\s*toàn quốc$|^toàn quốc$|^🌏\s*nationwide$|^nationwide$/i.test(promptText.trim())) {
+                window.OcopChatSuggestionsUI?.setContext?.({ selectedProvince: '' });
+                promptText = 'Tìm sản phẩm OCOP nổi bật trên toàn quốc';
+            }
             if (typeof openAIChat === 'function') {
                 openAIChat();
             } else if (typeof toggleAIChat === 'function') {
@@ -9003,6 +9012,16 @@
             const currentSearch = document.getElementById('product-search').value;
             filterProductsGlobal(currentSearch);
             renderWishlistItems();
+            const galleryRoot = document.getElementById('quickview-media-gallery');
+            if (galleryRoot && window.OcopProductGallery && typeof window.OcopProductGallery.mount === 'function') {
+                window.OcopProductGallery.mount(galleryRoot, p, {
+                    productName: getProductName(p),
+                    language: currentLanguage,
+                    badgeText: `OCOP ${getProductStarLabel(p)} ${starSuffixMap[currentLanguage] || starSuffixMap.vi}`
+                });
+            }
+            currentViewingProductId = p.id;
+            window.OcopChatSuggestionsUI?.setContext?.({ viewingProduct: p, selectedProvince: p.region || '' });
             updateQuickViewWishlistButton(productId);
         }
         function updateWishlistBadge() {
@@ -9226,6 +9245,16 @@
                     </div>
                 </div>
             `;
+            const galleryRoot = document.getElementById('quickview-media-gallery');
+            if (galleryRoot && window.OcopProductGallery && typeof window.OcopProductGallery.mount === 'function') {
+                window.OcopProductGallery.mount(galleryRoot, p, {
+                    productName: getProductName(p),
+                    language: currentLanguage,
+                    badgeText: `OCOP ${getProductStarLabel(p)} ${starSuffixMap[currentLanguage] || starSuffixMap.vi}`
+                });
+            }
+            currentViewingProductId = p.id;
+            window.OcopChatSuggestionsUI?.setContext?.({ viewingProduct: p, selectedProvince: p.region || '' });
             updateQuickViewWishlistButton(productId);
         }
         function updateWishlistBadge() {
@@ -9357,12 +9386,7 @@
                 ? `<p class="text-[11px] text-gray-500">${p.imageIllustrative ? (imgIllustrativeMap[currentLanguage] || imgIllustrativeMap.vi) : (imgSampleMap[currentLanguage] || imgSampleMap.vi)}</p>`
                 : '';
             container.innerHTML = `
-                <div class="h-64 md:h-full bg-amber-100 relative">
-                    <img src="${p.img}" alt="${getProductName(p)}" decoding="async" class="w-full h-full ${(p.catalogImport || p.imageIsSample) ? 'object-contain p-3' : 'object-cover'}" loading="lazy">
-                    <span class="absolute top-3 left-3 bg-ocopGreen text-ocopGold font-black text-xs px-3 py-1 rounded-full uppercase shadow">
-                        OCOP ${getProductStarLabel(p)} ${starSuffixMap[currentLanguage] || starSuffixMap.vi}
-                    </span>
-                </div>
+                <div id="quickview-media-gallery" class="ocop-gallery"></div>
                 <div class="p-6 space-y-4 flex flex-col justify-between">
                     <div class="space-y-2">
                         <span class="text-xs font-bold text-amber-800 uppercase tracking-wider">${p.region}</span>
@@ -9421,6 +9445,16 @@
                     </div>
                 </div>
             `;
+            const galleryRoot = document.getElementById('quickview-media-gallery');
+            if (galleryRoot && window.OcopProductGallery && typeof window.OcopProductGallery.mount === 'function') {
+                window.OcopProductGallery.mount(galleryRoot, p, {
+                    productName: getProductName(p),
+                    language: currentLanguage,
+                    badgeText: `OCOP ${getProductStarLabel(p)} ${starSuffixMap[currentLanguage] || starSuffixMap.vi}`
+                });
+            }
+            currentViewingProductId = p.id;
+            window.OcopChatSuggestionsUI?.setContext?.({ viewingProduct: p, selectedProvince: p.region || '' });
             updateQuickViewWishlistButton(productId);
             const modal=document.getElementById('quickview-modal');
             modal.hidden=false;
@@ -9461,6 +9495,7 @@
             button.querySelector('i').className = `${isFavorite ? 'fa-solid' : 'fa-regular'} fa-bookmark text-lg`;
         }
         function closeQuickView() {
+            window.OcopProductGallery?.destroy?.();
             const modal=document.getElementById('quickview-modal');
             if(!modal)return;
             modal.hidden=true;
@@ -13507,7 +13542,7 @@
 <!-- <script src="toiuu.js"></script> -->
 <script src="script.js?v=bf8bacaa3ad7"></script>
 <script src="product-reviews-ui.js?v=782e5b2fd959"></script>
-<script src="admin-management.js?v=4daffacfe541"></script>
+<script src="admin-management.js?v=f5fc5a4d284b"></script>
 <script src="checkout-intent.js?v=dc8a0fa122ec"></script>
 <script src="account-client.js?v=a0731c6997d4"></script>
 <script src="chat-dictation.js?v=aa49ac3471ea"></script>
@@ -14241,7 +14276,9 @@ function updateCustomerHeaderUI() {
 <script src="storefront-ui.js?v=f51fc3c9f280"></script>
 <script src="ui-branding.js?v=66dc84bfc24e"></script>
 <script src="storefront-navigation.js?v=8e0b44ee4b5c"></script>
-<script src="chatbot-suggestions.js?v=65756cda9347"></script>
+<script src="chatbot-suggestions.js?v=4cf30b63cdd7"></script>
+<script src="product-media-gallery.js?v=2dddc50926a8"></script>
+<script src="admin-media-manager.js?v=a1008bd4ec98"></script>
 <script src="storefront-router.js?v=a1b02371d840"></script>
 <script src="tourism-discovery.js?v=cab8443ceb12"></script>
 

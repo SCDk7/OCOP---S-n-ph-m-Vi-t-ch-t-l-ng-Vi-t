@@ -11,24 +11,24 @@
         {
             id: 'find-product',
             group: 'discover',
-            icon: '🔎',
-            label: 'Tìm sản phẩm OCOP toàn quốc',
-            mode: 'fill',
-            prompt: 'Tìm sản phẩm OCOP nổi bật trên toàn quốc trong danh mục hiện có'
+            icon: '🌏',
+            label: 'Khám phá sản phẩm OCOP toàn quốc',
+            mode: 'send',
+            prompt: 'Khám phá sản phẩm OCOP nổi bật trên toàn quốc trong danh mục hiện có'
         },
         {
             id: 'by-province',
             group: 'discover',
             icon: '📍',
-            label: 'Đặc sản theo tỉnh/thành',
-            mode: 'send',
-            prompt: 'Gợi ý đặc sản OCOP tiêu biểu theo tỉnh/thành trên toàn quốc trong danh mục'
+            label: 'Chọn tỉnh/thành muốn tìm',
+            mode: 'pick-province',
+            prompt: 'Chọn tỉnh/thành muốn tìm đặc sản OCOP'
         },
         {
             id: 'by-stars',
             group: 'discover',
             icon: '⭐',
-            label: 'OCOP 3, 4, 5 sao',
+            label: 'Khám phá OCOP 3, 4, 5 sao',
             mode: 'send',
             prompt: 'Cho tôi xem các sản phẩm OCOP 3 sao, 4 sao và 5 sao trên toàn quốc trong danh mục'
         },
@@ -36,9 +36,9 @@
             id: 'gift-ideas',
             group: 'consult',
             icon: '🎁',
-            label: 'Gợi ý quà tặng',
+            label: 'Gợi ý quà tặng đặc sản',
             mode: 'send',
-            prompt: 'Gợi ý set quà tặng đặc sản OCOP toàn quốc phù hợp biếu tặng'
+            prompt: 'Gợi ý quà tặng đặc sản OCOP toàn quốc phù hợp biếu tặng'
         },
         {
             id: 'by-budget',
@@ -52,7 +52,7 @@
             id: 'find-store',
             group: 'discover',
             icon: '🏪',
-            label: 'Cửa hàng & điểm bán',
+            label: 'Tìm điểm bán toàn quốc',
             mode: 'send',
             prompt: 'Tìm cửa hàng và điểm bán đặc sản OCOP toàn quốc trong danh bạ nội bộ'
         },
@@ -68,7 +68,7 @@
             id: 'order-shipping',
             group: 'support',
             icon: '📦',
-            label: 'Đặt hàng & vận chuyển',
+            label: 'Hỗ trợ đặt hàng',
             mode: 'send',
             prompt: 'Hướng dẫn đặt hàng online và thông tin vận chuyển toàn quốc hiện có'
         },
@@ -92,23 +92,22 @@
 
     const FOLLOW_UP_MAP = {
         'gift-ideas': [
-            { id: 'gift-300k', group: 'consult', icon: '💰', label: 'Quà dưới 300K', mode: 'send', prompt: 'Gợi ý quà tặng đặc sản OCOP ngân sách dưới 300.000đ' },
-            { id: 'gift-500k', group: 'consult', icon: '🎁', label: 'Quà khoảng 500K', mode: 'send', prompt: 'Gợi ý combo quà tặng đặc sản OCOP khoảng 500.000đ' },
-            { id: 'order-shipping', group: 'support', icon: '📦', label: 'Đặt hàng & vận chuyển', mode: 'send', prompt: 'Hướng dẫn đặt hàng online và thông tin vận chuyển hiện có' }
+            { id: 'gift-300k', group: 'consult', icon: '💰', label: 'Quà toàn quốc dưới 300K', mode: 'send', prompt: 'Gợi ý quà tặng đặc sản OCOP toàn quốc ngân sách dưới 300.000đ' },
+            { id: 'gift-500k', group: 'consult', icon: '🎁', label: 'Quà toàn quốc khoảng 500K', mode: 'send', prompt: 'Gợi ý combo quà tặng đặc sản OCOP toàn quốc khoảng 500.000đ' },
+            { id: 'order-shipping', group: 'support', icon: '📦', label: 'Hỗ trợ đặt hàng', mode: 'send', prompt: 'Hướng dẫn đặt hàng online và thông tin vận chuyển toàn quốc hiện có' }
         ],
         'by-stars': [
-            { id: 'stars-5', group: 'discover', icon: '⭐', label: 'Sản phẩm 5 sao', mode: 'send', prompt: 'Liệt kê các sản phẩm OCOP 5 sao hiện có trong danh mục' },
-            { id: 'stars-4', group: 'discover', icon: '⭐', label: 'Sản phẩm 4 sao', mode: 'send', prompt: 'Liệt kê các sản phẩm OCOP 4 sao hiện có trong danh mục' },
-            { id: 'stars-3', group: 'discover', icon: '⭐', label: 'Sản phẩm 3 sao', mode: 'send', prompt: 'Liệt kê các sản phẩm OCOP 3 sao hiện có trong danh mục' }
+            { id: 'stars-5', group: 'discover', icon: '⭐', label: 'OCOP 5 sao toàn quốc', mode: 'send', prompt: 'Liệt kê các sản phẩm OCOP 5 sao trên toàn quốc hiện có trong danh mục' },
+            { id: 'stars-4', group: 'discover', icon: '⭐', label: 'OCOP 4 sao toàn quốc', mode: 'send', prompt: 'Liệt kê các sản phẩm OCOP 4 sao trên toàn quốc hiện có trong danh mục' },
+            { id: 'stars-3', group: 'discover', icon: '⭐', label: 'OCOP 3 sao toàn quốc', mode: 'send', prompt: 'Liệt kê các sản phẩm OCOP 3 sao trên toàn quốc hiện có trong danh mục' }
         ],
         'by-province': [
-            { id: 'prov-dn', group: 'discover', icon: '📍', label: 'Đặc sản Đồng Nai', mode: 'send', prompt: 'Giới thiệu đặc sản OCOP tỉnh Đồng Nai trong danh mục' },
-            { id: 'prov-hn', group: 'discover', icon: '📍', label: 'Đặc sản Hà Nội', mode: 'send', prompt: 'Giới thiệu đặc sản OCOP Hà Nội trong danh mục' },
-            { id: 'find-store', group: 'discover', icon: '🏪', label: 'Tìm điểm bán', mode: 'send', prompt: 'Tìm cửa hàng và điểm bán đặc sản OCOP trong danh bạ nội bộ' }
+            { id: 'region-north', group: 'discover', icon: '🏔️', label: 'Đặc sản Miền Bắc', mode: 'send', prompt: 'Gợi ý đặc sản OCOP Miền Bắc trong danh mục' },
+            { id: 'region-central', group: 'discover', icon: '🌊', label: 'Đặc sản Miền Trung', mode: 'send', prompt: 'Gợi ý đặc sản OCOP Miền Trung trong danh mục' },
+            { id: 'region-south', group: 'discover', icon: '🌴', label: 'Đặc sản Miền Nam', mode: 'send', prompt: 'Gợi ý đặc sản OCOP Miền Nam trong danh mục' }
         ],
         'verify-ocop': [
-            { id: 'verify-dn-list', group: 'consult', icon: '🛡️', label: '25 SP Đồng Nai đã xác minh', mode: 'send', prompt: 'Cho tôi biết danh sách 25 sản phẩm OCOP 3 sao Đồng Nai đã có nguồn xác minh chính thức' },
-            { id: 'find-store', group: 'discover', icon: '🏪', label: 'Tìm điểm bán', mode: 'send', prompt: 'Tìm cửa hàng và điểm bán đặc sản OCOP trong danh bạ nội bộ' }
+            { id: 'find-store', group: 'discover', icon: '🏪', label: 'Tìm điểm bán toàn quốc', mode: 'send', prompt: 'Tìm cửa hàng và điểm bán đặc sản OCOP toàn quốc trong danh bạ nội bộ' }
         ]
     };
 
@@ -333,6 +332,15 @@
             controller.markTriggered(item.id);
 
             const inputEl = document.getElementById('ai-chat-input');
+            if (item.mode === 'pick-province') {
+                if (typeof window.openAIChat === 'function') window.openAIChat();
+                if (typeof window.openChatProvincePicker === 'function') {
+                    window.openChatProvincePicker();
+                } else {
+                    openInlineProvincePicker();
+                }
+                return;
+            }
             if (item.mode === 'verify-product' && item.productId && typeof window.openQuickView === 'function') {
                 window.openQuickView(item.productId);
                 return;
@@ -523,6 +531,126 @@
             };
             chatInput.addEventListener('input', autoResize);
             autoResize();
+        }
+
+        function foldVietnamese(value) {
+            return String(value || '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/[đĐ]/g, 'd')
+                .trim();
+        }
+
+        function closeInlineProvincePicker() {
+            const panel = document.getElementById('chat-province-picker');
+            if (panel) panel.hidden = true;
+        }
+
+        function openInlineProvincePicker() {
+            const win = document.getElementById('ai-chat-window');
+            if (!win) return;
+            let panel = document.getElementById('chat-province-picker');
+            if (!panel) {
+                panel = document.createElement('div');
+                panel.id = 'chat-province-picker';
+                panel.className = 'chat-province-picker';
+                panel.setAttribute('role', 'dialog');
+                panel.setAttribute('aria-label', 'Chọn tỉnh/thành phố');
+                panel.innerHTML =
+                    '<div class="chat-province-picker-head">' +
+                        '<span class="chat-province-picker-title"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Chọn tỉnh/thành (63 địa phương)</span>' +
+                        '<button type="button" class="chat-province-picker-close" aria-label="Đóng bộ chọn tỉnh/thành"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>' +
+                    '</div>' +
+                    '<div class="chat-province-picker-search-wrap">' +
+                        '<input type="search" id="chat-province-picker-search" class="chat-province-picker-search" placeholder="Tìm tỉnh/thành (có dấu hoặc không dấu)..." autocomplete="off">' +
+                    '</div>' +
+                    '<div class="chat-province-picker-list" id="chat-province-picker-list"></div>';
+                const suggestionsBar = win.querySelector('.chat-suggestions-bar');
+                if (suggestionsBar && suggestionsBar.parentNode) {
+                    suggestionsBar.parentNode.insertBefore(panel, suggestionsBar);
+                } else {
+                    win.appendChild(panel);
+                }
+                panel.querySelector('.chat-province-picker-close')?.addEventListener('click', closeInlineProvincePicker);
+                panel.addEventListener('keydown', function (ev) {
+                    if (ev.key === 'Escape') {
+                        ev.stopPropagation();
+                        closeInlineProvincePicker();
+                    }
+                });
+                const searchInput = panel.querySelector('#chat-province-picker-search');
+                searchInput?.addEventListener('input', function () {
+                    renderProvincePickerList(searchInput.value);
+                });
+            }
+            panel.hidden = false;
+            const searchInput = panel.querySelector('#chat-province-picker-search');
+            if (searchInput) {
+                searchInput.value = '';
+                renderProvincePickerList('');
+                setTimeout(function () { searchInput.focus(); }, 30);
+            }
+        }
+
+        function renderProvincePickerList(rawQuery) {
+            const listEl = document.getElementById('chat-province-picker-list');
+            if (!listEl) return;
+            const query = foldVietnamese(rawQuery);
+            const registry = typeof window !== 'undefined' ? window.OCOPProvinceRegistry : null;
+            const provinces = Array.isArray(registry?.provinces) ? registry.provinces : [];
+            const frag = document.createDocumentFragment();
+
+            if (!query || foldVietnamese('toàn quốc việt nam 63 tỉnh').includes(query)) {
+                const allBtn = document.createElement('button');
+                allBtn.type = 'button';
+                allBtn.className = 'chat-province-picker-item is-nationwide';
+                allBtn.textContent = '🌏 Toàn quốc (tất cả 63 tỉnh/thành)';
+                allBtn.addEventListener('click', function () {
+                    closeInlineProvincePicker();
+                    controller.setContext({ selectedProvince: '' });
+                    render();
+                    if (typeof window.sendQuickPrompt === 'function') {
+                        window.sendQuickPrompt('Tìm sản phẩm OCOP nổi bật trên toàn quốc');
+                    }
+                });
+                frag.appendChild(allBtn);
+            }
+
+            const matches = provinces.filter(function (prov) {
+                if (!query) return true;
+                const haystack = foldVietnamese([prov.canonicalName, prov.shortName, ...(prov.aliases || [])].join(' '));
+                return haystack.includes(query);
+            });
+
+            if (!matches.length) {
+                const empty = document.createElement('p');
+                empty.className = 'chat-province-picker-empty';
+                empty.textContent = 'Không tìm thấy tỉnh/thành phù hợp.';
+                frag.appendChild(empty);
+            } else {
+                matches.forEach(function (prov) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'chat-province-picker-item';
+                    btn.textContent = '📍 ' + prov.canonicalName;
+                    btn.addEventListener('click', function () {
+                        closeInlineProvincePicker();
+                        controller.setContext({ selectedProvince: prov.canonicalName });
+                        render();
+                        if (typeof window.sendQuickPrompt === 'function') {
+                            window.sendQuickPrompt('Đặc sản OCOP ' + prov.canonicalName);
+                        }
+                    });
+                    frag.appendChild(btn);
+                });
+            }
+            listEl.replaceChildren(frag);
+        }
+
+        if (typeof window !== 'undefined') {
+            window.openChatProvincePicker = openInlineProvincePicker;
+            window.closeChatProvincePicker = closeInlineProvincePicker;
         }
 
         render();

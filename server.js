@@ -199,10 +199,34 @@ function requireCustomer(req,res,next){
   req.customer=customer;req.authUser=customer;req.sessionToken=token;next();
 }
 
+const { createProductMediaStore } = require('./product-media-store');
+const { createOcopPlatformDb } = require('./db/ocop-platform-db');
+const { createPlatformApiRouter } = require('./db/platform-api-router');
+const productMediaStore = createProductMediaStore({
+  rootDir: __dirname,
+  validProductIds: new Set(defaultProducts.map(p => p.id))
+});
+const platformDb = createOcopPlatformDb({ databaseFile: path.join(PRIVATE_DATA_DIR, 'commerce.sqlite') });
+app.use('/api/v2', createPlatformApiRouter(platformDb));
+
+function requireMediaAdmin(req, res) {
+  if (typeof isAudioAdmin === 'function' && isAudioAdmin(req)) return true;
+  const authHeader = String(req.headers.authorization || '');
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  if (token && accountStore && typeof accountStore.getSession === 'function') {
+    const session = accountStore.getSession(token);
+    if (session && (session.role === 'admin' || session.isAdmin)) return true;
+  }
+  return requireAudioAdmin(req, res);
+}
+
 app.use((req, res, next) => {
   const route=req.path.toLowerCase().replace(/\/+$/,'');
   if(route==='/api/ai/images'||route==='/api/ai/transcribe')return next();
-  const limit=route==='/api/ai/audio-chat'?'17mb':route==='/api/ai/search-image'?'2mb':req.method==='POST'&&/^\/api\/products\/\d+\/reviews$/.test(route)?'3mb':'256kb';
+  const limit=route==='/api/ai/audio-chat'?'17mb'
+    :/^\/api\/admin\/product-media\/\d+\/upload$/.test(route)?'32mb'
+    :route==='/api/ai/search-image'?'2mb'
+    :req.method==='POST'&&/^\/api\/products\/\d+\/reviews$/.test(route)?'3mb':'256kb';
   return express.json({limit})(req,res,next);
 });
 
@@ -230,6 +254,44 @@ app.get('/api/ai/metrics', (req,res)=>{
   res.json({...metrics,...salesStore.businessStats(metrics.windowStart,metrics.windowEnd),allTimeDraftOrders:salesStore.stats().draftOrders});
 });
 app.get('/api/ai/shop-products',(req,res)=>res.json({products:salesStore.inventoryList()}));
+app.get('/api/product-media',(req,res)=>{
+  res.setHeader('Cache-Control','no-store');
+  res.json({media:productMediaStore.publicMediaMap()});
+});
+app.get('/api/admin/product-media/:productId',(req,res,next)=>{
+  if(!requireMediaAdmin(req,res))return;
+  res.setHeader('Cache-Control','no-store');
+  try{res.json({productId:Number(req.params.productId),items:productMediaStore.listForProduct(req.params.productId,{includeUnpublished:true})});}catch(e){next(e);}
+});
+app.post('/api/admin/product-media/:productId/upload',(req,res,next)=>{
+  if(!requireMediaAdmin(req,res))return;
+  try{
+    const files=Array.isArray(req.body?.items)?req.body.items:[req.body];
+    const saved=files.filter(Boolean).map(item=>productMediaStore.saveUpload(req.params.productId,item));
+    res.status(201).json({productId:Number(req.params.productId),uploaded:saved,items:productMediaStore.listForProduct(req.params.productId,{includeUnpublished:true})});
+  }catch(e){next(e);}
+});
+app.patch('/api/admin/product-media/:productId/items/:mediaId',(req,res,next)=>{
+  if(!requireMediaAdmin(req,res))return;
+  try{
+    const item=productMediaStore.updateItem(req.params.productId,req.params.mediaId,req.body||{});
+    res.json({item,items:productMediaStore.listForProduct(req.params.productId,{includeUnpublished:true})});
+  }catch(e){next(e);}
+});
+app.put('/api/admin/product-media/:productId/reorder',(req,res,next)=>{
+  if(!requireMediaAdmin(req,res))return;
+  try{
+    const items=productMediaStore.reorderItems(req.params.productId,req.body?.orderedIds);
+    res.json({productId:Number(req.params.productId),items});
+  }catch(e){next(e);}
+});
+app.delete('/api/admin/product-media/:productId/items/:mediaId',(req,res,next)=>{
+  if(!requireMediaAdmin(req,res))return;
+  try{
+    const removed=productMediaStore.removeItem(req.params.productId,req.params.mediaId);
+    res.json({removed,items:productMediaStore.listForProduct(req.params.productId,{includeUnpublished:true})});
+  }catch(e){next(e);}
+});
 app.get('/api/ai/prices',(req,res)=>{res.setHeader('Cache-Control','no-store');salesStore.inventoryList();res.json({products:defaultProducts.map(p=>({id:p.id,price:p.price,priceMin:p.priceMin,priceMax:p.priceMax,priceIsReference:p.priceIsReference}))});});
 app.post('/api/ai/draft-orders',requireCustomer,(req,res,next)=>{
   try{

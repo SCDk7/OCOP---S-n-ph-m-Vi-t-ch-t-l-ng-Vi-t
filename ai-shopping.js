@@ -125,6 +125,12 @@
     const exactRegions = provinceMentions?.status === 'MATCHED'
       ? provinceMentions.provinces.map(province => province.canonicalName)
       : [];
+    if (exactRegions.length === 0 && /\b(?:tp\.?\s*)?hue\b/.test(q)) {
+      const hueMatch = registry?.resolveProvince('Thừa Thiên Huế');
+      if (hueMatch?.status === 'MATCHED' && hueMatch.province?.canonicalName) {
+        exactRegions.push(hueMatch.province.canonicalName);
+      }
+    }
     const exactRegion = exactRegions[0] || null;
     const isAllProvinces = /(tat ca|tat ca cac tinh|tat ca tinh|toan quoc|63 tinh|xuyen viet|bac trung nam|3 mien|ba mien|lien tinh|nhieu tinh|cac tinh thanh|gom tinh|gom cac tinh|gom het|nationwide|all of vietnam)/.test(q)
       || (exactRegions.length === 0 && /\b(?:viet nam|tai viet nam|o viet nam|cua viet nam)\b/.test(q) && !/ban do|map/.test(q));
@@ -178,7 +184,8 @@
         if (!Object.keys(budget(message.text)).length && preferences(message.text).perItemMax) { current.minPrice = null; current.maxPrice = null; }
         current.categoryOrKeyword ||= analyze(message.text, products).categoryOrKeyword;
       }
-      const followup = !isGeneralShowroom && (/^(?:\d|toi co|minh co|ngan sach|tai chinh|budget|duoi|tam|khoang|doi|con|chi|them|combo|bo qua|gio qua|set qua|gift set|bundle|moi mon|tung mon|gia tri|cao cap|khong chon|dung chon|sao|s |tai sao|sao ko|sao khong|s ko|chua |chua du|khong du|ko du|uu tien|dua )/.test(q) || (!current.categoryOrKeyword && !current.exactRegion && !(current.exactRegions && current.exactRegions.length) && !current.isAllProvinces && q.length < 90) || Object.keys(budget(message.text)).length > 0 || Object.keys(itemCount(message.text)).length > 0 || Object.keys(preferences(message.text)).length > 0);
+      const isShortNationwideReply = /^(?:toan quoc|ca nuoc|viet nam|nationwide|tat ca|tim tren toan quoc|kham pha toan quoc)$/.test(q);
+      const followup = !isGeneralShowroom && (isShortNationwideReply || /^(?:\d|toi co|minh co|ngan sach|tai chinh|budget|duoi|tam|khoang|doi|con|chi|them|combo|bo qua|gio qua|set qua|gift set|bundle|moi mon|tung mon|gia tri|cao cap|khong chon|dung chon|sao|s |tai sao|sao ko|sao khong|s ko|chua |chua du|khong du|ko du|uu tien|dua )/.test(q) || (!current.categoryOrKeyword && !current.exactRegion && !(current.exactRegions && current.exactRegions.length) && !current.isAllProvinces && q.length < 90) || Object.keys(budget(message.text)).length > 0 || Object.keys(itemCount(message.text)).length > 0 || Object.keys(preferences(message.text)).length > 0);
       const newRecommendation=/^(?:goi y|recommend|suggest)\s+(?:dac san|san pham|products|specialties)\b/.test(q);
       if ((!followup && !excludedTerms(message.text).length) || newRecommendation || isGeneralShowroom || /bat dau lai|yeu cau moi|start over/.test(q)) saved = {};
       if (current.isAllProvinces) {

@@ -55,22 +55,17 @@ function scenarioReply(text, language='vi') {
  if (/\b(ma giam gia|ma uu dai|ma khuyen mai|vouchers?|coupons?|promo codes?|discounts?)\b/i.test(q)) return {message:en
   ? 'There is no approved voucher information in the internal data right now.'
   : 'Dạ, hiện chưa có thông tin mã ưu đãi được duyệt trong dữ liệu nội bộ ạ.'};
- if (/(?:can |muon |xin )?tu van (?:giup |cho )?(?:toi |minh |em )?(?:chon |tim )?(?:dac san|san pham|qua bieu|combo)|tu van san pham|tu van dac san|goi y dac san|co dac san gi/i.test(q)
-   && !/dong nai|ha noi|da nang|tp hcm|quang binh|lam dong|can tho|tinh |gia bao nhieu|duoi |trieu|nghin|k\b/i.test(q)) return {message:en
-    ? 'I can only advise on Đồng Nai products in the shop catalogue. What product or budget would you like to explore?'
-    : 'Dạ, em chỉ tư vấn sản phẩm Đồng Nai có trong danh mục cửa hàng. Anh/chị muốn tìm món nào hoặc theo ngân sách bao nhiêu ạ?',needsClarification:true};
- const voucher = /\b(ma giam gia|ma uu dai|ma khuyen mai|vouchers?|coupons?|promo codes?|discounts?)\b|\b(?:co|xin|cho|hoi|tim)\b.*\b(?:giam gia|khuyen mai|uu dai)\b|\b(?:giam gia|khuyen mai|uu dai)\b.*\b(?:khong|ko|gi|j|nao|chua)\b/i.test(q);
- if (voucher) return {message:en
-   ? 'Currently, OCOP Vietnam offers several active discount vouchers for you:\n\n• **OCOP2026**: 50,000₫ OFF on all orders (2026 Appreciation code).\n• **FREESHIP**: Free shipping nationwide (-25,000₫).\n• **GIAM20K**: 20,000₫ OFF directly on your order.\n• **GIAM100K**: 100,000₫ OFF for orders from 500,000₫.\n• **COMBOVIP**: 100,000₫ OFF + OCOP Gift Box for combo orders from 899,000₫.\n\n👉 How to use: Enter the code in the "Voucher Code" box at checkout or click "Copy Code" on the homepage banner to apply instantly!'
-   : 'Dạ, hiện tại hệ thống OCOP Việt Nam đang có các mã giảm giá và voucher ưu đãi cực tốt dành cho anh/chị đây ạ:\n\n• **OCOP2026**: Giảm ngay **50.000 đ** cho mọi đơn hàng (Mã tri ân OCOP 2026).\n• **FREESHIP**: Miễn phí vận chuyển toàn quốc (**-25.000 đ** phí ship).\n• **GIAM20K**: Giảm **20.000 đ** trực tiếp vào đơn hàng.\n• **GIAM100K**: Giảm ngay **100.000 đ** cho đơn hàng từ 500.000 đ trở lên.\n• **COMBOVIP**: Giảm **100.000 đ + Tặng Hộp quà OCOP** cho đơn combo từ 899.000 đ.\n\n👉 **Cách áp dụng:** Khi thanh toán giỏ hàng, anh/chị chỉ cần nhập mã vào ô **"Mã voucher"** hoặc bấm **"Lưu mã"** tại banner Ưu Đãi trên trang chủ để được giảm giá trực tiếp nhé!'};
  if (/dong tien|cash[ -]?flow|phan tich tai chinh|quan tri tai chinh|bien loi nhuan|profit margin|financial (?:engine|analysis)|\b(?:cogs|opex|chm)\b/.test(q)) return {message:en ? 'I can help with OCOP products, prices, gift recommendations, store locations and ordering. What product would you like to find?' : 'Em hỗ trợ thông tin đặc sản OCOP, giá bán, quà biếu, điểm bán và đặt hàng. Anh/chị muốn tìm sản phẩm nào ạ?'};
- if (/^(?:shop oi\s*)?(?:co dac san gi ngon khong|tu van (?:cho minh |cho toi )?qua bieu(?: voi)?|goi y qua bieu)(?:\s*[.!?]*)$/.test(q)) return {message:en ? 'What budget would you like per gift?' : 'Dạ, anh/chị dự kiến ngân sách khoảng bao nhiêu cho mỗi phần quà ạ?',needsClarification:true};
- if (/(?:can |muon |xin )?tu van (?:giup |cho )?(?:toi |minh |em )?(?:chon |tim )?(?:dac san|san pham|qua bieu|combo)|tu van san pham|tu van dac san|goi y dac san|co dac san gi/i.test(q) && !/dong nai|ha noi|da nang|tp hcm|quang binh|lam dong|can tho|tinh |gia bao nhieu|duoi |trieu|nghin|k\b/i.test(q)) {
+ if (/^(?:shop oi\s*)?(?:co dac san gi ngon khong|tu van (?:cho minh |cho toi )?qua bieu(?: voi)?|goi y qua bieu)(?:\s*[.!?]*)$/.test(q)) {
   return {
    message: en
-     ? 'Welcome to OCOP Vietnam! We have over 252 certified 3–5 star specialties from 63 provinces across 3 regions:\n\n• **Northern Region:** Ancient Shan Tuyet tea, Tranh Khuc square cake, Ba Be vermicelli, wild honey.\n• **Central & Highlands:** Bird nest, Ngoc Linh ginseng, Buon Ma Thuot coffee, dried beef.\n• **Southern Region:** Soc Trang pia cake, Phu Quoc fish sauce, An Giang palm sugar, Binh Phuoc cashews.\n\nWhich province or budget range (e.g. under 500k, gift set 1–2 million) are you looking for so I can recommend the best products for you?'
-     : 'Dạ, em sẵn sàng tư vấn đặc sản OCOP chính hãng tiêu biểu cho anh/chị ngay đây ạ! Hiện hệ thống có hơn 252 đặc sản chuẩn 3–5 sao khắp 63 tỉnh thành:\n\n• **Đặc sản miền Bắc:** Trà cổ thụ Shan Tuyết, bánh chưng Tranh Khúc, miến dong Ba Bể, mật ong rừng.\n• **Đặc sản miền Trung - Tây Nguyên:** Yến sào, sâm Ngọc Linh, cà phê Đắk Lắk, bò một nắng.\n• **Đặc sản miền Nam:** Bánh pía Sóc Trăng, nước mắm Phú Quốc, đường thốt nốt An Giang, hạt điều rang muối.\n\nAnh/chị đang muốn tìm đặc sản của tỉnh thành nào hoặc theo mức ngân sách bao nhiêu để em gợi ý chuẩn xác nhất ạ?',
-   needsClarification: true
+    ? 'Would you like to explore OCOP gift specialties nationwide across Vietnam or for a specific province/city, and what budget do you have in mind?'
+    : 'Dạ, anh/chị muốn khám phá sản phẩm OCOP trên toàn quốc hay muốn tìm đặc sản tại tỉnh/thành nào, và dự kiến ngân sách khoảng bao nhiêu ạ?',
+   needsClarification: true,
+   locationPrompt: true,
+   dynamic_chips: en
+    ? ['🌏 Nationwide', '📍 Choose province', '🎁 Regional specialties']
+    : ['🌏 Toàn quốc', '📍 Chọn tỉnh/thành', '🎁 Gợi ý đặc sản theo vùng miền']
   };
  }
  return null;

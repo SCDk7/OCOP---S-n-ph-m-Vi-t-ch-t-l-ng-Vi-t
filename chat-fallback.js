@@ -53,7 +53,7 @@
         const factReply=facts?.answer(query,products,language,history);
         if(factReply) return {...factReply,localFallback:true,aiProvider:'local_catalog'};
         const scenario=assistant?.scenarioReply(query,language);
-        if(scenario) return {...scenario,text_response:scenario.message,productIds:[],suggested_products:[],combos:[],dynamic_chips:[],localFallback:true,aiProvider:'local_catalog',integrations:{gemini:false,openai:false,claude:false,wikipedia:false}};
+        if(scenario) return {...scenario,text_response:scenario.message,productIds:[],suggested_products:[],combos:[],dynamic_chips:scenario.dynamic_chips||[],localFallback:true,aiProvider:'local_catalog',integrations:{gemini:false,openai:false,claude:false,wikipedia:false}};
         const consultant=typeof module==='object'&&module.exports?require('./product-consultant'):root.OCOPProductConsultant;
         const consultReply=consultant?.resolveProductConsultation(query,products,language,history);
         if(consultReply) return {...consultReply,localFallback:true,aiProvider:'product_consultant'};
@@ -62,11 +62,25 @@
         const isGeneralShowroom = (/(?:mang luoi|he thong|danh sach|tra cuu)\s+(?:cac\s+)?(?:showroom|diem ban|cua hang)\b|(?:showroom|diem ban|store|store location)\s*(?:network|o2o|he thong|mang luoi)\b|(?:network|list of)\s+(?:showrooms?|stores?)|(?:showroom|diem ban)\s+o2o|o2o\s+(?:showroom|diem ban|store)|(?:ban do so|digital map).*(?:showroom|diem ban|store)|(?:showroom|diem ban|store).*(?:ban do so|digital map)/i.test(normQ) || (/diem ban|showroom/i.test(normQ) && /toan quoc|tat ca|he thong|chinh hang|ban do|nationwide|all stores/i.test(normQ))) && !hasProductIntent && !/(?:san pham nay|mon nay|hang nay|this product|this item)/i.test(normQ);
         if (isGeneralShowroom) return storeDirectoryReply();
         intent.knowledgeQuery=query;
-        const en=language==='en';let message,ids=[],combos=[],knowledgeStatus;
+        const en=language==='en';let message,ids=[],combos=[],knowledgeStatus,customChips=null,understandingStatus=null,locationPrompt=false;
+        const hasChosenLocation = Boolean(intent.isAllProvinces || intent.exactRegion || (Array.isArray(intent.exactRegions) && intent.exactRegions.length) || intent.regionKeyword);
+        const isUnscopedDiscovery = !hasChosenLocation && !intent.categoryOrKeyword && !intent.isCombo && !intent.minStars && !intent.pricePreference
+            && !intent.isComplaint && !intent.isCSKH && !intent.isOrderGuide && !intent.isShipping && !intent.isStoreLookup && !intent.isVoucher && !intent.isUsage && !intent.isOcopKnowledge
+            && (intent.isGift || intent.maxPrice || /(?:tu van|dac san|san pham|qua tang|goi y|ngon|mua gi|tim san pham|tim dac san|recommend|suggest|specialt|product)/i.test(normQ));
         if(intent.isComplaint||intent.isCSKH)message=en?'Please describe your request and provide your order number if available so staff can help.':'Anh/chị mô tả yêu cầu và cung cấp mã đơn nếu có để nhân viên hỗ trợ nhé.';
         else if(intent.isOrderGuide)message=en?'To order, choose an item from the nationwide OCOP catalogue, add it to your cart, and follow the checkout steps shown on this site. The seller confirms the order and available payment or delivery options. Which catalogue item or budget can I help with?':'Dạ, anh/chị chọn sản phẩm trong danh mục OCOP toàn quốc, thêm vào giỏ hàng rồi làm theo hướng dẫn tại bước thanh toán. Người bán sẽ xác nhận đơn và các lựa chọn thanh toán, giao hàng hiện có. Anh/chị muốn em hỗ trợ chọn sản phẩm hay ngân sách nào ạ?';
         else if(intent.isShipping)message=en?'Please provide the items and delivery address so staff can confirm shipping.':'Anh/chị cho biết sản phẩm và địa chỉ nhận hàng để nhân viên xác nhận phí giao nhé.';
         else if(intent.isStoreLookup&&!hasProductIntent){message=storeDirectoryReply().message;ids=[];}
+        else if(isUnscopedDiscovery){
+            understandingStatus='needs_clarification';
+            locationPrompt=true;
+            message=en
+                ? 'Would you like to explore OCOP products nationwide across Vietnam, or search for specialties in a specific province/city?'
+                : 'Anh/chị muốn khám phá sản phẩm OCOP trên toàn quốc hay muốn tìm đặc sản tại tỉnh/thành nào ạ?';
+            customChips=en
+                ? ['🌏 Nationwide', '📍 Choose province', '🎁 Regional specialties']
+                : ['🌏 Toàn quốc', '📍 Chọn tỉnh/thành', '🎁 Gợi ý đặc sản theo vùng miền'];
+        }
         else if(intent.isCombo&&intent.maxPrice){
             const reply=shopping.replyOptions(shopping.variants(products,intent),intent,language);
             message=reply.message;ids=reply.productIds||[];combos=reply.combos||[];
@@ -94,15 +108,34 @@
             message=(en?'Comparison of matching OCOP products by province:\n':'Dạ, đối chiếu sản phẩm OCOP theo từng địa phương trong danh mục:\n')+sections.join('\n');
         }else{
             const scoped=Boolean(intent.isAllProvinces||intent.exactRegion||intent.regionKeyword||intent.categoryOrKeyword||intent.maxPrice||intent.minStars||intent.pricePreference);
-            const selected=scoped?shopping.recommendations(products.filter(p=>shopping.allowed(p,intent)),intent).slice(0,3):[];
+            let selected=[];
+            if(scoped){
+                const candidates=shopping.recommendations(products.filter(p=>shopping.allowed(p,intent)),intent,intent.isAllProvinces?18:3);
+                if(intent.isAllProvinces&&candidates.length>1){
+                    const seenProv=new Set();
+                    for(const item of candidates){
+                        const provKey=String(item.region||'').toLowerCase();
+                        if(!seenProv.has(provKey)){seenProv.add(provKey);selected.push(item);}
+                        if(selected.length>=3)break;
+                    }
+                    if(selected.length<3){
+                        for(const item of candidates){
+                            if(!selected.some(x=>x.id===item.id))selected.push(item);
+                            if(selected.length>=3)break;
+                        }
+                    }
+                }else{
+                    selected=candidates.slice(0,3);
+                }
+            }
             ids=selected.map(p=>p.id);
             if(scoped&&!selected.length)knowledgeStatus='not_found';
             message=selected.length?(en?'Products matching your request:\n':'Dạ, anh/chị tham khảo các sản phẩm OCOP phù hợp trong danh mục toàn quốc:\n')+selected.map(p=>`• ${en?p.nameEn||p.name:p.name} (${p.region}) — ${p.price.toLocaleString('vi-VN')} ₫/${p.packaging||'đơn vị'}`).join('\n')
                 :scoped?(en?'No catalogue item matches these requirements. Would you like to adjust the province or product type?':'Chưa có sản phẩm phù hợp trong danh mục cho yêu cầu này. Anh/chị muốn đổi tỉnh/thành hoặc loại sản phẩm không?')
-                : (en?'Which product, province or gift budget are you interested in?':'Anh/chị muốn tìm sản phẩm, đặc sản tỉnh/thành nào hoặc quà trong ngân sách bao nhiêu ạ?');
+                : (en?'Would you like to explore OCOP products nationwide across Vietnam, or search for specialties in a specific province/city?':'Anh/chị muốn khám phá sản phẩm OCOP trên toàn quốc hay muốn tìm đặc sản tại tỉnh/thành nào ạ?');
             message=locations?.regionalAdviceMessage(selected,intent,language)||message;
         }
-        const reply={message,text_response:message,knowledgeStatus,productIds:ids,suggested_products:ids,combos,dynamic_chips:en?['Find products','Gift ideas','Store locations']:['Tìm đặc sản','Gợi ý quà biếu','Tìm điểm bán'],handoffAdmin:Boolean(intent.isComplaint||intent.isCSKH),localFallback:true,aiProvider:'local_catalog',integrations:{gemini:false,openai:false,claude:false,wikipedia:false}};
+        const reply={message,text_response:message,knowledgeStatus,understandingStatus:understandingStatus||undefined,locationPrompt:locationPrompt||undefined,productIds:ids,suggested_products:ids,combos,dynamic_chips:customChips||(en?['🌏 Nationwide','📍 Choose province','🎁 Regional specialties']:['🌏 Toàn quốc','📍 Chọn tỉnh/thành','🎁 Gợi ý đặc sản theo vùng miền']),handoffAdmin:Boolean(intent.isComplaint||intent.isCSKH),localFallback:true,aiProvider:'local_catalog',integrations:{gemini:false,openai:false,claude:false,wikipedia:false}};
         return locations?locations.appendProductLocations(reply,products,intent,root.OcopStores,language):reply;
     }
     if(typeof module==='object'&&module.exports)module.exports={catalogReply,imageUnavailableReply};else root.OCOPChatFallback={catalogReply,imageUnavailableReply};
