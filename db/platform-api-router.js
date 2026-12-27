@@ -112,6 +112,12 @@ function createPlatformApiRouter(platformDb) {
         res.json({ revokedAll: true });
     });
 
+    router.post('/auth/change-password', requireAuth, (req, res, next) => {
+        try {
+            res.json(platformDb.changePassword(req.actor, req.body || {}));
+        } catch (err) { next(err); }
+    });
+
     router.post('/auth/password-reset/request', (req, res, next) => {
         try {
             const out = platformDb.requestPasswordReset(req.body?.email);
@@ -204,6 +210,10 @@ function createPlatformApiRouter(platformDb) {
         try { res.json(platformDb.listAdminSellers(req.actor, req.query)); } catch (err) { next(err); }
     });
 
+    router.get('/admin/sellers/:orgId/details', requireAuth, (req, res, next) => {
+        try { res.json(platformDb.getSellerVerificationDetails(req.actor, req.params.orgId)); } catch (err) { next(err); }
+    });
+
     router.get('/admin/products', requireAuth, (req, res, next) => {
         try { res.json(platformDb.listAdminProducts(req.actor, req.query)); } catch (err) { next(err); }
     });
@@ -216,8 +226,16 @@ function createPlatformApiRouter(platformDb) {
         try { res.json(platformDb.listAdminOrders(req.actor, req.query)); } catch (err) { next(err); }
     });
 
+    router.post('/admin/orders/:orderId/support-note', requireAuth, (req, res, next) => {
+        try { res.json(platformDb.addOrderSupportNote(req.actor, req.params.orderId, req.body || {})); } catch (err) { next(err); }
+    });
+
     router.get('/admin/users', requireAuth, (req, res, next) => {
         try { res.json(platformDb.listAdminUsers(req.actor, req.query)); } catch (err) { next(err); }
+    });
+
+    router.get('/admin/roles', requireAuth, (req, res, next) => {
+        try { res.json({ roles: platformDb.listRolesMatrix(req.actor) }); } catch (err) { next(err); }
     });
 
     router.post('/admin/users/:userId/roles', requireAuth, (req, res, next) => {
@@ -226,6 +244,10 @@ function createPlatformApiRouter(platformDb) {
 
     router.get('/admin/audit-logs', requireAuth, (req, res, next) => {
         try { res.json({ logs: platformDb.listAuditLogs(req.actor, req.query.limit) }); } catch (err) { next(err); }
+    });
+
+    router.get('/admin/security-events', requireAuth, (req, res, next) => {
+        try { res.json({ events: platformDb.listSecurityEvents(req.actor, req.query.limit) }); } catch (err) { next(err); }
     });
 
     router.get('/admin/analytics', requireAuth, (req, res, next) => {

@@ -123,9 +123,9 @@ test('All 18 OCOP Platform DB, RBAC, Security, Audit & 252-Product Migration sce
         assert.throws(() => db.getSellerDashboard(seller2, sellerOrg1.id), /không có quyền/);
         assert.throws(() => db.createSellerStore(seller2, sellerOrg1.id, { store_name: 'Fake Store' }), /không có quyền/);
 
-        // 11. OCOP certification verification (local Dong Nai record verified by moderator)
+        // 11. OCOP certification verification (local Dong Nai record verified by content_admin/super_admin)
         const certRow = db.db.prepare('SELECT id FROM product_certifications LIMIT 1').get();
-        const verifiedCert = db.verifyCertification(sellerModerator, certRow.id, { status: 'verified' });
+        const verifiedCert = db.verifyCertification(superAdmin, certRow.id, { status: 'verified' });
         assert.equal(verifiedCert.verification_status, 'verified');
 
         // 12. Product media management (seller adds media to own product; blocked on other seller's product)

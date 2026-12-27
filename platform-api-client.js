@@ -126,6 +126,7 @@
         me: () => request('GET', '/api/v2/auth/me'),
         sessions: () => request('GET', '/api/v2/auth/sessions'),
         revokeAllSessions: () => request('POST', '/api/v2/auth/sessions/revoke-all'),
+        changePassword: body => request('POST', '/api/v2/auth/change-password', { body }),
         requestPasswordReset: email => request('POST', '/api/v2/auth/password-reset/request', { body: { email } }),
         // Customer
         getCustomerProfile: () => request('GET', '/api/v2/customer/profile'),
@@ -142,17 +143,21 @@
         createSellerProduct: (orgId, body) => request('POST', `/api/v2/sellers/${encodeURIComponent(orgId)}/products`, { body }),
         updateSellerProduct: (orgId, productId, body) => request('PATCH', `/api/v2/sellers/${encodeURIComponent(orgId)}/products/${productId}`, { body }),
         addProductMedia: (productId, body) => request('POST', `/api/v2/products/${productId}/media`, { body }),
-        // Admin
+        // Admin (role-scoped on backend)
         adminAnalytics: () => request('GET', '/api/v2/admin/analytics'),
         adminSellers: query => request('GET', '/api/v2/admin/sellers', { query }),
+        adminSellerDetails: orgId => request('GET', `/api/v2/admin/sellers/${encodeURIComponent(orgId)}/details`),
         adminVerifySeller: (orgId, body) => request('PATCH', `/api/v2/admin/sellers/${encodeURIComponent(orgId)}/verify`, { body }),
         adminProducts: query => request('GET', '/api/v2/admin/products', { query }),
         adminModerateProduct: (productId, body) => request('PATCH', `/api/v2/admin/products/${productId}/moderate`, { body }),
         adminCertifications: query => request('GET', '/api/v2/admin/certifications', { query }),
         adminVerifyCertification: (certId, body) => request('PATCH', `/api/v2/admin/certifications/${encodeURIComponent(certId)}/verify`, { body }),
         adminOrders: query => request('GET', '/api/v2/admin/orders', { query }),
+        adminOrderSupportNote: (orderId, body) => request('POST', `/api/v2/admin/orders/${encodeURIComponent(orderId)}/support-note`, { body }),
         adminUsers: query => request('GET', '/api/v2/admin/users', { query }),
+        adminRoles: () => request('GET', '/api/v2/admin/roles'),
         adminAssignRole: (userId, body) => request('POST', `/api/v2/admin/users/${encodeURIComponent(userId)}/roles`, { body }),
-        adminAuditLogs: query => request('GET', '/api/v2/admin/audit-logs', { query })
+        adminAuditLogs: query => request('GET', '/api/v2/admin/audit-logs', { query }),
+        adminSecurityEvents: query => request('GET', '/api/v2/admin/security-events', { query })
     };
 }));

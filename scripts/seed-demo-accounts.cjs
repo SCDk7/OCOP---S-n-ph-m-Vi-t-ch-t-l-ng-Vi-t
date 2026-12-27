@@ -88,25 +88,58 @@ if (!fs.existsSync(DEMO_DB_PATH)) {
 
 const DEMO_SPECS = [
     {
-        key: 'customer',
-        email: 'demo.customer@ocop.test',
+        key: 'khachhang',
+        email: 'khachhang@ocop.test',
         displayName: '[DEMO] Khách hàng OCOP',
         roles: ['customer'],
+        customerCode: 'DEMO-KH-0002',
         ensureCustomerProfile: true
     },
     {
-        key: 'seller',
-        email: 'demo.seller@ocop.test',
-        displayName: '[DEMO] Người bán OCOP',
+        key: 'nppdemo',
+        email: 'nppdemo@ocop.test',
+        displayName: '[DEMO] Nhà phân phối / Người bán OCOP',
         roles: ['seller'],
+        orgCode: 'DEMO-NPP-0001',
+        orgName: '[DEMO] Cửa hàng OCOP mẫu (NPP Demo)',
+        storeCode: 'DEMO-NPP-STORE-0001',
+        storeName: '[DEMO] Điểm bán NPP OCOP mẫu',
         ensureSellerDemoOrg: true
     },
     {
-        key: 'admin',
-        email: 'demo.admin@ocop.test',
-        displayName: '[DEMO] Quản trị viên OCOP',
-        roles: ['analyst', 'content_admin', 'seller_moderator', 'customer_support'],
+        key: 'admin1',
+        email: 'admin1@ocop.test',
+        displayName: '[DEMO] Kiểm duyệt Người bán (admin1)',
+        roles: ['seller_moderator'],
         forbidSuperAdmin: true
+    },
+    {
+        key: 'admin2',
+        email: 'admin2@ocop.test',
+        displayName: '[DEMO] Kiểm duyệt Nội dung & Sản phẩm (admin2)',
+        roles: ['content_admin'],
+        forbidSuperAdmin: true
+    },
+    {
+        key: 'admin3',
+        email: 'admin3@ocop.test',
+        displayName: '[DEMO] Chăm sóc Khách hàng (admin3)',
+        roles: ['customer_support'],
+        forbidSuperAdmin: true
+    },
+    {
+        key: 'admin4',
+        email: 'admin4@ocop.test',
+        displayName: '[DEMO] Phân tích & Thống kê (admin4)',
+        roles: ['analyst'],
+        forbidSuperAdmin: true
+    },
+    {
+        key: 'admin',
+        email: 'admin@ocop.test',
+        displayName: '[DEMO] Super Admin OCOP (admin)',
+        roles: ['super_admin'],
+        requireMfa: true
     }
 ];
 
@@ -121,8 +154,8 @@ try {
     const getRoleStmt = db.prepare('SELECT id, code FROM roles WHERE code = ?');
     for (const spec of DEMO_SPECS) {
         for (const roleCode of spec.roles) {
-            if (roleCode === 'super_admin') {
-                throw new Error('SECURITY VIOLATION: super_admin must never be assigned to a demo account.');
+            if (roleCode === 'super_admin' && !spec.requireMfa) {
+                throw new Error('SECURITY VIOLATION: super_admin requires mandatory MFA.');
             }
             const row = getRoleStmt.get(roleCode);
             if (!row) throw new Error(`Required role missing in database: ${roleCode}`);
@@ -138,45 +171,42 @@ try {
             while (usedPasswords.has(password)) password = generateStrongPassword(24);
             usedPasswords.add(password);
             const passwordHash = hashPassword(password);
+            const mfaSecret = spec.requireMfa ? crypto.randomBytes(16).toString('hex') : null;
 
-            let user = db.prepare('SELECT id, email FROM users WHERE email = ?').get(spec.email);
+            let user = db.prepare('SELECT id, email, mfa_secret_encrypted FROM users WHERE email = ?').get(spec.email);
             let statusNote = 'updated';
             if (!user) {
                 const userId = crypto.randomUUID();
                 db.prepare(`
-                    INSERT INTO users(id, email, phone, password_hash, account_status, mfa_enabled, created_at, updated_at)
-                    VALUES (?, ?, NULL, ?, 'active', 0, ?, ?)
-                `).run(userId, spec.email, passwordHash, now, now);
-                user = { id: userId, email: spec.email };
+                    INSERT INTO users(id, email, phone, password_hash, account_status, mfa_enabled, mfa_secret_encrypted, created_at, updated_at)
+                    VALUES (?, ?, NULL, ?, 'active', ?, ?, ?, ?)
+                `).run(userId, spec.email, passwordHash, spec.requireMfa ? 1 : 0, mfaSecret, now, now);
+                user = { id: userId, email: spec.email, mfa_secret_encrypted: mfaSecret };
                 statusNote = 'created';
             } else {
+                const keptMfa = spec.requireMfa ? (user.mfa_secret_encrypted || mfaSecret) : null;
                 db.prepare(`
                     UPDATE users
-                    SET password_hash = ?, account_status = 'active', mfa_enabled = 0, deleted_at = NULL, updated_at = ?
+                    SET password_hash = ?, account_status = 'active', mfa_enabled = ?, mfa_secret_encrypted = ?, deleted_at = NULL, updated_at = ?
                     WHERE id = ?
-                `).run(passwordHash, now, user.id);
+                `).run(passwordHash, spec.requireMfa ? 1 : 0, keptMfa, now, user.id);
+                user.mfa_secret_encrypted = keptMfa;
             }
 
-            // Ensure roles idempotently (platform scope for customer/admin; seller org scope for seller)
+            // Keep exact single-role assignment for role-separated demo accounts
+            db.prepare('DELETE FROM user_roles WHERE user_id = ?').run(user.id);
             const insertUserRole = db.prepare(`
                 INSERT OR IGNORE INTO user_roles(id, user_id, role_id, scope_type, scope_id, granted_by, created_at)
                 VALUES (?, ?, ?, ?, ?, NULL, ?)
             `);
-
-            if (spec.forbidSuperAdmin) {
-                db.prepare(`
-                    DELETE FROM user_roles
-                    WHERE user_id = ? AND role_id IN (SELECT id FROM roles WHERE code = 'super_admin')
-                `).run(user.id);
-            }
 
             if (spec.ensureCustomerProfile) {
                 const existingProfile = db.prepare('SELECT user_id FROM customer_profiles WHERE user_id = ?').get(user.id);
                 if (!existingProfile) {
                     db.prepare(`
                         INSERT INTO customer_profiles(user_id, customer_code, display_name, preferred_province_code, created_at, updated_at)
-                        VALUES (?, 'DEMO-KH-0001', ?, 'Toàn quốc', ?, ?)
-                    `).run(user.id, spec.displayName, now, now);
+                        VALUES (?, ?, ?, 'Toàn quốc', ?, ?)
+                    `).run(user.id, spec.customerCode || 'DEMO-KH-0001', spec.displayName, now, now);
                 } else {
                     db.prepare('UPDATE customer_profiles SET display_name = ?, updated_at = ? WHERE user_id = ?')
                         .run(spec.displayName, now, user.id);
@@ -191,7 +221,11 @@ try {
             let demoOrgId = null;
             let demoStoreId = null;
             if (spec.ensureSellerDemoOrg) {
-                let org = db.prepare('SELECT id FROM seller_organizations WHERE seller_code = ?').get('DEMO-ORG-0001');
+                const orgCode = spec.orgCode || 'DEMO-ORG-0001';
+                const orgName = spec.orgName || '[DEMO] Cửa hàng OCOP mẫu';
+                const storeCode = spec.storeCode || 'DEMO-STORE-0001';
+                const storeName = spec.storeName || '[DEMO] Điểm bán OCOP mẫu';
+                let org = db.prepare('SELECT id FROM seller_organizations WHERE seller_code = ?').get(orgCode);
                 if (!org) {
                     demoOrgId = crypto.randomUUID();
                     db.prepare(`
@@ -199,30 +233,30 @@ try {
                             id, seller_code, organization_name, business_type, representative_name,
                             contact_email, contact_phone, address_detail, province_code,
                             tax_or_registration_code, verification_status, reviewed_by, reviewed_at, created_at, updated_at
-                        ) VALUES (?, 'DEMO-ORG-0001', '[DEMO] Cửa hàng OCOP mẫu', 'cooperative', ?, ?, '0000000000', '[DEMO] Địa chỉ mẫu (môi trường thử nghiệm)', 'Toàn quốc', NULL, 'approved', NULL, ?, ?, ?)
-                    `).run(demoOrgId, spec.displayName, spec.email, now, now, now);
+                        ) VALUES (?, ?, ?, 'cooperative', ?, ?, '0000000000', '[DEMO] Địa chỉ mẫu (môi trường thử nghiệm)', 'Toàn quốc', NULL, 'approved', NULL, ?, ?, ?)
+                    `).run(demoOrgId, orgCode, orgName, spec.displayName, spec.email, now, now, now);
                 } else {
                     demoOrgId = org.id;
                     db.prepare(`
                         UPDATE seller_organizations
-                        SET organization_name = '[DEMO] Cửa hàng OCOP mẫu',
+                        SET organization_name = ?,
                             representative_name = ?,
                             verification_status = 'approved',
                             tax_or_registration_code = NULL,
                             updated_at = ?
                         WHERE id = ?
-                    `).run(spec.displayName, now, demoOrgId);
+                    `).run(orgName, spec.displayName, now, demoOrgId);
                 }
 
-                let store = db.prepare('SELECT id FROM seller_stores WHERE store_code = ?').get('DEMO-STORE-0001');
+                let store = db.prepare('SELECT id FROM seller_stores WHERE store_code = ?').get(storeCode);
                 if (!store) {
                     demoStoreId = crypto.randomUUID();
                     db.prepare(`
                         INSERT INTO seller_stores(
                             id, seller_org_id, store_code, store_name, province_code,
                             address_detail, hotline, opening_hours, store_status, created_at, updated_at
-                        ) VALUES (?, ?, 'DEMO-STORE-0001', '[DEMO] Điểm bán OCOP mẫu', 'Toàn quốc', '[DEMO] Điểm bán thử nghiệm (không phải địa chỉ thật)', '0000000000', '08:00 - 18:00', 'active', ?, ?)
-                    `).run(demoStoreId, demoOrgId, now, now);
+                        ) VALUES (?, ?, ?, ?, 'Toàn quốc', '[DEMO] Điểm bán thử nghiệm (không phải địa chỉ thật)', '0000000000', '08:00 - 18:00', 'active', ?, ?)
+                    `).run(demoStoreId, demoOrgId, storeCode, storeName, now, now);
                 } else {
                     demoStoreId = store.id;
                 }
@@ -232,7 +266,6 @@ try {
                     VALUES (?, ?, ?, ?, 'owner', 'active', ?)
                 `).run(crypto.randomUUID(), demoOrgId, user.id, demoStoreId, now);
 
-                // Assign seller role scoped to demoOrgId
                 insertUserRole.run(crypto.randomUUID(), user.id, roleMap.get('seller'), 'seller_organization', demoOrgId, now);
             } else {
                 for (const roleCode of spec.roles) {
@@ -240,7 +273,6 @@ try {
                 }
             }
 
-            // Revoke any old demo sessions when password is rotated
             db.prepare('UPDATE user_sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL').run(now, user.id);
 
             generatedCredentials.push({
@@ -248,6 +280,7 @@ try {
                 email: spec.email,
                 displayName: spec.displayName,
                 password,
+                mfaSecret: user.mfa_secret_encrypted || null,
                 roles: spec.roles,
                 statusNote,
                 demoOrgId,
@@ -278,11 +311,13 @@ try {
     ];
     for (const c of generatedCredentials) {
         lines.push(`[${c.key.toUpperCase()}] ${c.displayName}`);
+        lines.push(`Username: ${c.key}`);
         lines.push(`Email:    ${c.email}`);
         lines.push(`Password: ${c.password}`);
+        if (c.mfaSecret) lines.push(`MFASecret:${c.mfaSecret}`);
         lines.push(`Roles:    ${c.roles.join(', ')}`);
-        if (c.demoOrgId) lines.push(`Demo Org: ${c.demoOrgId} ([DEMO] Cửa hàng OCOP mẫu)`);
-        if (c.demoStoreId) lines.push(`Store:    ${c.demoStoreId} ([DEMO] Điểm bán OCOP mẫu)`);
+        if (c.demoOrgId) lines.push(`Demo Org: ${c.demoOrgId}`);
+        if (c.demoStoreId) lines.push(`Store:    ${c.demoStoreId}`);
         lines.push('');
     }
     lines.push('# Rotate passwords or revoke sessions:');

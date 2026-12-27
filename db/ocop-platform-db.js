@@ -38,8 +38,8 @@ const ROLE_PERMISSION_MAP = {
     customer: ['customer:self', 'order:create', 'review:create', 'seller:register'],
     seller: ['seller:manage_own'],
     super_admin: PERMISSIONS_SEED.map(p => p[0]),
-    content_admin: ['product:moderate', 'media:manage_all', 'review:moderate'],
-    seller_moderator: ['seller:moderate', 'certification:verify', 'product:moderate'],
+    content_admin: ['product:moderate', 'media:manage_all', 'review:moderate', 'certification:verify'],
+    seller_moderator: ['seller:moderate'],
     customer_support: ['support:orders_read', 'review:moderate'],
     analyst: ['analytics:read']
 };
@@ -159,10 +159,12 @@ function createOcopPlatformDb(options = {}) {
         }
         const getRole = db.prepare('SELECT id FROM roles WHERE code = ?');
         const getPerm = db.prepare('SELECT id FROM permissions WHERE code = ?');
+        const clearRP = db.prepare('DELETE FROM role_permissions WHERE role_id = ?');
         const insertRP = db.prepare('INSERT OR IGNORE INTO role_permissions(role_id, permission_id) VALUES (?, ?)');
         for (const [roleCode, permCodes] of Object.entries(ROLE_PERMISSION_MAP)) {
             const role = getRole.get(roleCode);
             if (!role) continue;
+            clearRP.run(role.id);
             for (const pCode of permCodes) {
                 const perm = getPerm.get(pCode);
                 if (perm) insertRP.run(role.id, perm.id);
@@ -325,7 +327,11 @@ function createOcopPlatformDb(options = {}) {
     }
 
     function login({ email, password, mfaCode = null, ipAddress = null, userAgent = null }) {
-        const normEmail = normalizeEmail(email);
+        const rawIdentifier = String(email || '').trim().toLowerCase();
+        const resolvedEmail = (!rawIdentifier.includes('@') && /^[a-z0-9._-]{2,40}$/.test(rawIdentifier))
+            ? `${rawIdentifier}@ocop.test`
+            : rawIdentifier;
+        const normEmail = normalizeEmail(resolvedEmail);
         const key = `${ipAddress || 'local'}:${normEmail}`;
         const now = Date.now();
         const bucket = (loginAttempts.get(key) || []).filter(ts => now - ts < 15 * 60 * 1000);
@@ -366,6 +372,28 @@ function createOcopPlatformDb(options = {}) {
     function logout(rawToken) {
         if (!rawToken) return;
         db.prepare('UPDATE user_sessions SET revoked_at = ? WHERE token_hash = ? AND revoked_at IS NULL').run(nowIso(), hashToken(rawToken));
+    }
+
+    function changePassword(actor, { currentPassword, newPassword }) {
+        if (!actor || !actor.userId) fail('Vui lòng đăng nhập.', 401);
+        const user = db.prepare('SELECT id, password_hash FROM users WHERE id = ? AND deleted_at IS NULL').get(actor.userId);
+        if (!user || !verifyPassword(currentPassword, user.password_hash)) {
+            fail('Mật khẩu hiện tại không đúng.', 400);
+        }
+        const ts = nowIso();
+        db.exec('BEGIN IMMEDIATE');
+        try {
+            db.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?')
+                .run(hashPassword(newPassword), ts, user.id);
+            db.prepare('UPDATE user_sessions SET revoked_at = ? WHERE user_id = ? AND id != ? AND revoked_at IS NULL')
+                .run(ts, user.id, actor.sessionId || '');
+            recordSecurityEvent(user.id, 'PASSWORD_CHANGED', 'info', {});
+            db.exec('COMMIT');
+        } catch (err) {
+            db.exec('ROLLBACK');
+            throw err;
+        }
+        return { changed: true };
     }
 
     function requestPasswordReset(email) {
@@ -521,9 +549,10 @@ function createOcopPlatformDb(options = {}) {
 
     function reviewSellerOrganization(actor, sellerOrgId, { status, note = '' }) {
         requirePermission(actor, 'seller:moderate');
-        if (!['approved', 'rejected', 'suspended'].includes(status)) fail('Trạng thái xét duyệt không hợp lệ.', 400);
+        if (!['approved', 'rejected', 'suspended', 'needs_info'].includes(status)) fail('Trạng thái xét duyệt không hợp lệ.', 400);
         const org = db.prepare('SELECT * FROM seller_organizations WHERE id = ?').get(sellerOrgId);
         if (!org) fail('Không tìm thấy tổ chức bán hàng.', 404);
+        const dbStatus = status === 'needs_info' ? 'pending' : status;
         const ts = nowIso();
         db.exec('BEGIN IMMEDIATE');
         try {
@@ -531,11 +560,14 @@ function createOcopPlatformDb(options = {}) {
                 UPDATE seller_organizations
                 SET verification_status = ?, reviewed_by = ?, reviewed_at = ?, rejection_reason = ?, updated_at = ?
                 WHERE id = ?
-            `).run(status, actor.userId, ts, status === 'rejected' ? note : null, ts, sellerOrgId);
+            `).run(dbStatus, actor.userId, ts, (status === 'rejected' || status === 'needs_info') ? (note || null) : null, ts, sellerOrgId);
             db.prepare(`
                 INSERT INTO seller_verification_history(id, seller_org_id, previous_status, new_status, actor_user_id, note, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?)
-            `).run(crypto.randomUUID(), sellerOrgId, org.verification_status, status, actor.userId, note, ts);
+            `).run(crypto.randomUUID(), sellerOrgId, org.verification_status, status, actor.userId, note || null, ts);
+            if (dbStatus === 'approved') {
+                db.prepare("UPDATE seller_stores SET store_status = 'active', updated_at = ? WHERE seller_org_id = ? AND store_status = 'pending'").run(ts, sellerOrgId);
+            }
             recordAudit(actor.userId, 'SELLER_VERIFICATION_UPDATED', 'seller_organization', sellerOrgId, { previous: org.verification_status, next: status, note });
             db.exec('COMMIT');
         } catch (err) {
@@ -543,6 +575,15 @@ function createOcopPlatformDb(options = {}) {
             throw err;
         }
         return db.prepare('SELECT * FROM seller_organizations WHERE id = ?').get(sellerOrgId);
+    }
+
+    function getSellerVerificationDetails(actor, sellerOrgId) {
+        requirePermission(actor, 'seller:moderate');
+        const organization = db.prepare('SELECT * FROM seller_organizations WHERE id = ?').get(sellerOrgId);
+        if (!organization) fail('Không tìm thấy tổ chức bán hàng.', 404);
+        const stores = db.prepare('SELECT * FROM seller_stores WHERE seller_org_id = ? ORDER BY created_at DESC').all(sellerOrgId);
+        const history = db.prepare('SELECT * FROM seller_verification_history WHERE seller_org_id = ? ORDER BY created_at DESC').all(sellerOrgId);
+        return { organization, stores, history };
     }
 
     function createSellerStore(actor, sellerOrgId, payload = {}) {
@@ -874,9 +915,7 @@ function createOcopPlatformDb(options = {}) {
     }
 
     function listAdminSellers(actor, { search = '', status = 'all', page = 1, pageSize = 20 } = {}) {
-        if (!hasPermission(actor?.userId, 'seller:moderate') && !hasPermission(actor?.userId, 'analytics:read')) {
-            fail('Bạn không có quyền xem danh sách tổ chức bán hàng.', 403);
-        }
+        requirePermission(actor, 'seller:moderate');
         const limit = Math.min(50, Math.max(1, Number(pageSize) || 20));
         const offset = (Math.max(1, Number(page) || 1) - 1) * limit;
         const q = '%' + String(search || '').trim() + '%';
@@ -891,8 +930,8 @@ function createOcopPlatformDb(options = {}) {
     }
 
     function listAdminProducts(actor, { search = '', province = '', status = 'all', page = 1, pageSize = 25 } = {}) {
-        if (!hasPermission(actor?.userId, 'product:moderate') && !hasPermission(actor?.userId, 'analytics:read') && !hasPermission(actor?.userId, 'media:manage_all')) {
-            fail('Bạn không có quyền xem quản trị sản phẩm.', 403);
+        if (!hasPermission(actor?.userId, 'product:moderate') && !hasPermission(actor?.userId, 'media:manage_all')) {
+            fail('Bạn không có quyền kiểm duyệt sản phẩm.', 403);
         }
         const limit = Math.min(100, Math.max(1, Number(pageSize) || 25));
         const offset = (Math.max(1, Number(page) || 1) - 1) * limit;
@@ -912,9 +951,7 @@ function createOcopPlatformDb(options = {}) {
     }
 
     function listAdminCertifications(actor, { search = '', page = 1, pageSize = 30 } = {}) {
-        if (!hasPermission(actor?.userId, 'certification:verify') && !hasPermission(actor?.userId, 'analytics:read')) {
-            fail('Bạn không có quyền xem danh sách chứng nhận OCOP.', 403);
-        }
+        requirePermission(actor, 'certification:verify');
         const limit = Math.min(100, Math.max(1, Number(pageSize) || 30));
         const offset = (Math.max(1, Number(page) || 1) - 1) * limit;
         const where = search && String(search).trim() ? 'WHERE product_name_record LIKE ? OR producer_name LIKE ? OR province_code LIKE ?' : '';
@@ -925,10 +962,48 @@ function createOcopPlatformDb(options = {}) {
         return { certifications, total, page: Math.max(1, Number(page) || 1), pageSize: limit };
     }
 
-    function listAdminOrders(actor, { status = 'all', page = 1, pageSize = 25 } = {}) {
-        if (!hasPermission(actor?.userId, 'support:orders_read') && !hasPermission(actor?.userId, 'analytics:read')) {
-            fail('Bạn không có quyền xem danh sách đơn hàng.', 403);
+    function addOrderSupportNote(actor, orderId, { note = '', status = null }) {
+        requirePermission(actor, 'support:orders_read');
+        const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(orderId);
+        if (!order) fail('Không tìm thấy đơn hàng.', 404);
+        const cleanNote = String(note || '').trim();
+        if (cleanNote.length < 3) fail('Vui lòng nhập nội dung ghi nhận xử lý hỗ trợ (tối thiểu 3 ký tự).', 400);
+        const nextStatus = status && ['pending_confirmation', 'confirmed', 'shipped', 'completed', 'cancelled', 'disputed'].includes(status)
+            ? status : order.order_status;
+        const ts = nowIso();
+        db.exec('BEGIN IMMEDIATE');
+        try {
+            if (nextStatus !== order.order_status) {
+                db.prepare('UPDATE orders SET order_status = ?, updated_at = ? WHERE id = ?').run(nextStatus, ts, orderId);
+            }
+            db.prepare(`
+                INSERT INTO order_status_history(id, order_id, previous_status, new_status, actor_user_id, note, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            `).run(crypto.randomUUID(), orderId, order.order_status, nextStatus, actor.userId, cleanNote, ts);
+            recordAudit(actor.userId, 'SUPPORT_ORDER_NOTE_ADDED', 'order', orderId, { previous: order.order_status, next: nextStatus, note: cleanNote });
+            db.exec('COMMIT');
+        } catch (err) {
+            db.exec('ROLLBACK');
+            throw err;
         }
+        const history = db.prepare('SELECT * FROM order_status_history WHERE order_id = ? ORDER BY created_at DESC').all(orderId);
+        return { order: db.prepare('SELECT * FROM orders WHERE id = ?').get(orderId), history };
+    }
+
+    function listSecurityEvents(actor, limit = 50) {
+        requirePermission(actor, 'audit:read');
+        return db.prepare('SELECT * FROM security_events ORDER BY created_at DESC LIMIT ?').all(Math.min(200, Math.max(1, Number(limit) || 50)));
+    }
+
+    function listRolesMatrix(actor) {
+        requirePermission(actor, 'admin:platform_all');
+        const roles = db.prepare('SELECT id, code, name, description FROM roles ORDER BY code ASC').all();
+        const permStmt = db.prepare('SELECT p.code, p.module, p.description FROM role_permissions rp JOIN permissions p ON p.id = rp.permission_id WHERE rp.role_id = ? ORDER BY p.code ASC');
+        return roles.map(r => ({ ...r, permissions: permStmt.all(r.id) }));
+    }
+
+    function listAdminOrders(actor, { status = 'all', page = 1, pageSize = 25 } = {}) {
+        requirePermission(actor, 'support:orders_read');
         const limit = Math.min(100, Math.max(1, Number(pageSize) || 25));
         const offset = (Math.max(1, Number(page) || 1) - 1) * limit;
         const where = status && status !== 'all' ? 'WHERE order_status = ?' : '';
@@ -974,6 +1049,8 @@ function createOcopPlatformDb(options = {}) {
             LIMIT 15
         `).all();
         const totalRevenue = db.prepare("SELECT COALESCE(SUM(total_amount), 0) AS total FROM orders WHERE order_status IN ('confirmed','shipped','completed')").get().total;
+        const sellersByStatus = db.prepare('SELECT verification_status AS status, COUNT(*) AS count FROM seller_organizations GROUP BY verification_status').all();
+        const ordersByStatus = db.prepare('SELECT order_status AS status, COUNT(*) AS count FROM orders GROUP BY order_status').all();
         return {
             totalProducts: db.prepare('SELECT COUNT(*) AS c FROM products').get().c,
             publishedProducts: db.prepare("SELECT COUNT(*) AS c FROM products WHERE publication_status = 'published'").get().c,
@@ -983,7 +1060,9 @@ function createOcopPlatformDb(options = {}) {
             totalOrders: db.prepare('SELECT COUNT(*) AS c FROM orders').get().c,
             confirmedRevenue: totalRevenue,
             localCertifiedRecords: db.prepare("SELECT COUNT(*) AS c FROM product_certifications WHERE verification_status = 'verified'").get().c,
-            productsByProvince
+            productsByProvince,
+            sellersByStatus,
+            ordersByStatus
         };
     }
 
@@ -1095,6 +1174,7 @@ function createOcopPlatformDb(options = {}) {
         registerCustomer,
         login,
         logout,
+        changePassword,
         authenticateSession,
         revokeAllUserSessions,
         requestPasswordReset,
@@ -1108,6 +1188,7 @@ function createOcopPlatformDb(options = {}) {
         listMySellerOrganizations,
         registerSellerOrganization,
         reviewSellerOrganization,
+        getSellerVerificationDetails,
         createSellerStore,
         getSellerDashboard,
         createSellerProduct,
@@ -1122,9 +1203,12 @@ function createOcopPlatformDb(options = {}) {
         listAdminProducts,
         listAdminCertifications,
         listAdminOrders,
+        addOrderSupportNote,
         listAdminUsers,
         adminAssignUserRole,
         listAuditLogs,
+        listSecurityEvents,
+        listRolesMatrix,
         getAnalytics,
         migrateCatalogProducts,
         close
